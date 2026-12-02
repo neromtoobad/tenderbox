@@ -85,9 +85,20 @@ function renderProof() {
   </dl>`;
 }
 
+// Why each early run stopped, and what changed after it. Kept in code so the record stays honest.
+const EVM_TX = "https://explore.qore.network/tx/";
+const STOPPED = {
+  "0x9706d40a": "Stopped: the testnet RPC didn't return the latest block. Fixed: the agent now retries, then uses the clock.",
+  "0x1bac6e99": "Stopped: the model API refused calls from the server's US region. Fixed: the server moved to Singapore.",
+  "0x1f5078eb": "Stopped: the first model key ran out of credit. Fixed: the agents now run on Meta Muse Spark.",
+  "0xc11cf3ed": `Stopped: the agent's fee wallet ran out of gas before the award (the chain still refused both attacks). Fixed: the owner now tops it up. Escrow refunded: <a class="tx" href="${EVM_TX}0x0eadff3795fbf65302ad8bb7c0be7e3ca7c71e8d275217ffb230c02194fb656f" target="_blank" rel="noopener">cancel tx</a>.`,
+};
 function renderHistory() {
-  $("#history").innerHTML = state.tenders.map((t) => `<a href="/t/${t.id}" data-id="${t.id}"><span>${esc(t.spec ? `${t.spec.quantity} × ${t.spec.item}` : t.brief)}</span><span class="muted">${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC · <span class="pill ${t.status}">${t.status}</span></span></a>`).join("") || `<p class="muted">No tenders yet.</p>`;
-  for (const a of document.querySelectorAll("#history a")) a.onclick = (e) => {
+  $("#history").innerHTML = state.tenders.map((t) => {
+    const why = t.status === "failed" ? STOPPED[t.id.slice(0, 10)] : null;
+    return `<div class="row"><a href="/t/${t.id}" data-id="${t.id}"><span>${esc(t.spec ? `${t.spec.quantity} × ${t.spec.item}` : t.brief)}</span><span class="muted">${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC · <span class="pill ${t.status}">${t.status}</span></span></a>${why ? `<p class="why">${why}</p>` : ""}</div>`;
+  }).join("") || `<p class="muted">No tenders yet.</p>`;
+  for (const a of document.querySelectorAll("#history a[data-id]")) a.onclick = (e) => {
     e.preventDefault();
     const t = state.tenders.find((x) => x.id === a.dataset.id);
     history.pushState({}, "", `/t/${t.id}`);

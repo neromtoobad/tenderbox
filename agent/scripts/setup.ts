@@ -131,6 +131,23 @@ const cmds: Record<string, (...a: string[]) => Promise<void>> = {
   },
 };
 
+// Close tenders that ended without a winner: TenderBook refunds the escrow to the owner.
+//   npx tsx --env-file=../.env scripts/setup.ts cancel 0x<tender id> [0x<tender id> ...]
+cmds.cancel = async (...ids: string[]) => {
+  const c = await cast();
+  const d = readDeploy();
+  const abi = [{ type: "function", name: "cancel", stateMutability: "nonpayable", inputs: [{ name: "id", type: "bytes32" }], outputs: [] }] as const;
+  const win = await openWindow(c.owner, { blocks: 600, maxTxs: ids.length, maxValueUqor: 2_000_000n * BigInt(ids.length), targets: [d.tenderBook] });
+  console.log(`  window ${EXPLORER_TX}${win.hash}`);
+  await sleep(4000);
+  const wallet = ownerWallet(c.owner);
+  for (const id of ids) {
+    const hash = await wallet.writeContract({ address: d.tenderBook as Hex, abi, functionName: "cancel", args: [id as Hex], gas: 200_000n, chain: wallet.chain } as any);
+    const r = await publicClient.waitForTransactionReceipt({ hash });
+    console.log(`  cancel ${id.slice(0, 12)}…  ${r.status}  tx ${hash}`);
+  }
+};
+
 const [cmd = "status", ...args] = process.argv.slice(2);
 if (!cmds[cmd]) { console.error(`use: ${Object.keys(cmds).join(" | ")}`); process.exit(1); }
 cmds[cmd](...args).catch((e) => { console.error(`error: ${e?.stack ?? e}`); process.exitCode = 1; });

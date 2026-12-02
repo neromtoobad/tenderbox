@@ -10,3 +10,4 @@ web/dist/
 agent/public/
 .DS_Store
 design/raw/
+agent/data/

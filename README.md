@@ -54,7 +54,7 @@ The category brief asks for a scoped EVM window; tx, value, duration and target 
 |---|---|---|
 | TenderBook | `0x00858495b00d1ef52e46f38313627589f4446493` | [deploy tx](https://explore.qore.network/tx/0x5fb09e7a43dcaa98da2cd97850facc07176f6890fd434e525f54bd496df461da) |
 | Business account (owner) | `qor1sw3v4a5sufleduwfmq79mndsdtujdxxxu78fq7` · `0x83a2CAf690e27F96f1c9D83C5dCDB06Af92698C6` | [ML-DSA-87 registration](https://explore.qore.network/tx/39442EC191D395B939ED506C46342B9CBC7D497AAF5A744C0BB0F2295090F989) |
-| Buyer agent key (ed25519, linked to owner) | pubkey `e0528e701af4b74410009265abeed7925ef2eedc3a20ba794f1e70cf7b1cd9d4` | [link + spending rule](https://explore.qore.network/tx/4388A28D07B73DFF74725752E6E16DD9E767A5640E548890F245FD5B93A78F64) |
+| Buyer agent key (ed25519, linked to owner) | pubkey `e0528e701af4b74410009265abeed7925ef2eedc3a20ba794f1e70cf7b1cd9d4` | [link + spending rule](https://explore.qore.network/tx/4388A28D07B73DFF74725752E6E16DD9E767A5640E548890F245FD5B93A78F64) · [relinked with a 30-day expiry for judging](https://explore.qore.network/tx/28009F09EECFE57ECCE73AF873A3284558EBE811317796E71658EB2287E62646) |
 | Buyer desk (ML-KEM-1024) | `qor1fnx6sep6dyspnl767late9w99m00485f76qlwa` | [KEM key registration](https://explore.qore.network/tx/A39258CF5F2C8F29502516EB26DB94A15396FEF11B135E5B10262AF3E2428D17) · [recipient card](agent/desk-card.json) |
 | Agent fee wallet (relayer) | `qor1qzcgrngl6usvus8mx2xnmckl6dhqh0xla258g5` | [ML-DSA-87 registration](https://explore.qore.network/tx/B4E3B7C381FC46AE216BAF0F121E1F8E593331E3A1F80E83D07F31D102FAD1EF) |
 | Northwind Packaging | `qor1uf26gu8600uqjcx8yy7n6s6vqxhhknpnhpxeer` | [ML-DSA-87](https://explore.qore.network/tx/A2F1FEA92901BEDF382001FCC75DDE8EBF9861504A614A73ABBE27000292A8F4) |
@@ -113,7 +113,7 @@ Everything in this repo was written on Dec 2 2026, inside the Build Before Q-Day
 ## Not built yet
 
 - Suppliers running as separate services with their own keys (today they run in one process).
-- A UI for the owner to cancel a tender. `cancel()` exists in the contract and is tested, but has no button.
+- A UI for the owner to cancel a tender. `cancel()` exists in the contract and is tested, and `agent/scripts/setup.ts cancel <id>` calls it (used on Dec 2 to refund the two tenders that stopped before an award: [0x0eadff…](https://explore.qore.network/tx/0x0eadff3795fbf65302ad8bb7c0be7e3ca7c71e8d275217ffb230c02194fb656f), [0x32ca2e…](https://explore.qore.network/tx/0x32ca2ee01e65ad9df2c3ee6fc63b474a61ef81eb9a53c7081b2dd3970a74ad5b)), but there's no button.
 - Contract source verification on the explorer. The source and build settings are in `contracts/` (solc 0.8.28, optimizer on).
 
 ## Run it yourself

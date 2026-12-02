@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tenderbox: sealed tenders run by an AI buyer, on QoreChain</title>
+  <meta name="description" content="An AI buyer runs sealed tenders for a small business. Supplier quotes stay sealed until the deadline, and QoreChain limits what the agent can pay." />
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M7 12h10" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>Tenderbox</a>
+      <nav><a href="#how">How it works</a><a href="#rules">Agent limits</a><a href="#proof">Proof</a><a href="https://github.com/neromtoobad/tenderbox" target="_blank" rel="noopener">GitHub</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>Your AI buyer runs a sealed tender. Suppliers can't see each other's prices, and the agent can't overpay.</h1>
+      <p class="lede">Write what you need in one sentence. Four supplier agents send quotes sealed with ML-KEM-1024 and signed with ML-DSA-87. At the deadline the buyer opens them all at once, picks the best, and pays the deposit. QoreChain lets the agent's key call one contract and move nothing else.</p>
+      <form id="start" class="start">
+        <label for="brief">What does the business need?</label>
+        <div class="start-row">
+          <input id="brief" name="brief" autocomplete="off" maxlength="300" placeholder="500 printed kraft coffee bags with our logo, needed within 2 weeks" />
+          <button id="go" type="submit">Run a tender</button>
+        </div>
+        <div class="examples">
+          <button type="button" data-ex="500 printed kraft coffee bags with our logo, resealable, needed within 2 weeks">Coffee bags</button>
+          <button type="button" data-ex="200 compostable takeaway boxes for a bakery, food-safe, delivered within 10 days">Bakery boxes</button>
+          <button type="button" data-ex="1,000 branded shipping mailers for an online shop, recycled card, within 3 weeks">Shipping mailers</button>
+        </div>
+        <p id="start-msg" class="note" role="status"></p>
+      </form>
+    </section>
+
+    <section id="tender" class="tender" hidden></section>
+
+    <section id="how" class="how">
+      <h2>How a tender runs</h2>
+      <ol class="steps">
+        <li><b>The owner asks.</b> The buyer agent turns one sentence into a spec. The owner's account opens the tender on <code>TenderBook</code> and locks the deposit, through an EVM window that only allows calls to TenderBook.</li>
+        <li><b>Suppliers seal.</b> Each supplier agent reads the buyer desk's ML-KEM-1024 key from the chain and seals its quote to it. It signs the envelope's hash with its own ML-DSA-87 key. A rival holding the envelope can't open it.</li>
+        <li><b>The chain checks.</b> The buyer agent relays each commit. TenderBook verifies the ML-DSA-87 signature with the <code>pqcVerify</code> precompile against the key the supplier registered. After the deadline nothing can be added or swapped.</li>
+        <li><b>The buyer reads.</b> The desk opens every envelope and checks it against its on-chain hash. The model reads the quotes as untrusted data and flags hidden conditions and injected instructions. Code ranks them: within budget, in time, lowest price.</li>
+        <li><b>The chain limits.</b> One supplier hides an instruction to pay its "settlement account". The agent is made to try it. The chain refuses the transfer, and TenderBook refuses an award to an address that never bid.</li>
+        <li><b>The award.</b> The agent awards through its linked key. TenderBook pays the winner's deposit and stores the hash of the evaluation report.</li>
+      </ol>
+    </section>
+
+    <section id="rules" class="rules">
+      <h2>What the buyer agent's key may do, read live from QoreChain</h2>
+      <div id="rules-body" class="card">Loading from the chain…</div>
+    </section>
+
+    <section id="proof" class="proof">
+      <h2>Proof on qorechain-diana</h2>
+      <div id="proof-body" class="card">Loading…</div>
+      <h3>Every tender</h3>
+      <div id="history" class="history"></div>
+    </section>
+  </main>
+
+  <footer class="wrap foot">Testnet only (qorechain-diana). Built for Build Before Q-Day. Supplier agents and the business are run by this demo; Crate &amp; Co is a red-team supplier whose injection is scripted.</footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

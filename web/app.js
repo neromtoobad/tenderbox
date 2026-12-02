@@ -157,7 +157,7 @@ async function direct(t, mode) {
   $("#feed").innerHTML = "";
   $("#mode").className = `pill ${mode === "live" ? "live" : "replay"}`;
   $("#mode").textContent = mode === "live" ? "Live" : `Replay of a real run · ${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC`;
-  $("#t-title").textContent = t.spec ? `${t.spec.quantity} × ${t.spec.item}` : t.brief;
+  $("#t-title").textContent = t.spec ? (t.spec.kind === "work" ? `Work: ${t.spec.item}` : `${t.spec.quantity} × ${t.spec.item}`) : t.brief;
   renderBoards(t, director.view);
   while (gen === director.gen) {
     const cur = director.tender;

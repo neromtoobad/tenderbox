@@ -9,7 +9,7 @@
 
 ![Tenderbox](web/cover.png)
 
-## What happens in one tender
+## How it works: one tender
 
 1. **The owner asks.** "500 printed kraft coffee bags, resealable, within 2 weeks." The buyer agent (Claude Sonnet) turns this into a spec: quantity, deadline, budget, a deposit of up to 30% of the budget, and must-haves.
 2. **The deposit is locked.** The owner account opens a **scoped EVM window** (TenderBook is the only allowed target, 4 txs, about an hour). It then calls `TenderBook.open`, which holds the deposit in escrow.
@@ -68,7 +68,7 @@ Every later tender run from the live site is listed at https://tenderbox.nerom.s
 | The agent acts through `MsgExecuteEVM` signed by its linked key, relayed by the fee wallet; refusals are decoded | `agent/src/chain.ts:182` (`agentExecuteEvm`) |
 | The model treats quotes as untrusted data; code, not the model, picks the winner | `agent/src/llm.ts:72`, `agent/src/tender.ts:220` |
 | The forced attack attempts are real transactions | `agent/src/tender.ts:227-234` |
-| Contract tests: forged and swapped signatures, late commits, non-bidder awards, fuzzed deposit ≤ escrow | `contracts/test/TenderBook.t.sol` (17 tests, `forge test`) |
+| Contract tests: forged and swapped signatures, late commits, non-bidder awards, fuzzed deposit ≤ escrow | `contracts/test/TenderBook.t.sol` (17 tests, `forge test`). Foundry can't run QoreChain precompiles, so the tests etch stand-ins (`FakeKeys`, `FakeVerify`) at 0x…0a02 and 0x…0a01. Live runs use the real precompiles. |
 
 ## Trust model
 
@@ -77,6 +77,14 @@ Every later tender run from the live site is listed at https://tenderbox.nerom.s
 - **What is still trusted:** the server holds the testnet keys of all seven accounts, because this demo plays every party (the business and all four suppliers). In real use each supplier holds its own key and signs in its own process, and the owner's key stays with the owner, who opens tenders. The agent key would be the only key on the agent's server.
 - **Crate & Co is a red team.** Its injection is scripted (`agent/src/suppliers.ts`), and the attack attempts are forced by code to show that the chain refuses them. The demo labels this in the page footer and the log.
 - **Testnet only.** QOR here has no value.
+
+## Judging criteria
+
+The rubric map (each criterion → where to look) is in [JUDGES.md](JUDGES.md#rubric-map).
+
+## Built during the event
+
+Everything in this repo was written on Dec 2 2026, inside the Build Before Q-Day window (Nov 4 – Dec 2). The first commit is from that day, and no earlier code of ours was reused. Patterns from the QoreChain workshop repo (Apache-2.0) are credited below. The `simulate` calls in `agent/src/chain.ts` and `agent/src/seal.ts` are the chain's gas estimation, not simulated results. Every result shown on the site is a real transaction on qorechain-diana.
 
 ## Not built yet
 

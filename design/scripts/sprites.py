@@ -1,6 +1,6 @@
 # Cut the generated character sheets into one sprite strip per character for the Tender House stage.
-# design/sheets/<name>.png is a row of four standing poses (idle, hold, cheer, stop), facing left in three-quarter view;
-# design/sheets/<name>-walk.png is a row of four side-on walk frames facing right (contact, passing, contact, passing).
+# design/sheets/<name>.webp is a row of four standing poses (idle, hold, cheer, stop), facing left in three-quarter view;
+# design/sheets/<name>-walk.webp is a row of four side-on walk frames facing right (contact, passing, contact, passing).
 #   python3 design/scripts/sprites.py
 # Output: web/cast/<name>.webp, 8 frames in a row: idle, hold, cheer, stop, walk1..walk4, each CELL px, feet on the bottom.
 import os

@@ -8,86 +8,113 @@
   <meta property="og:image" content="/cover.png" />
   <link rel="icon" href="/favicon.svg" />
   <link rel="preload" href="/stage.webp" as="image" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
   <header class="top">
     <div class="wrap top-row">
       <a class="brand" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M7 12h10" stroke="currentColor" stroke-width="1.9" fill="none"/></svg>Tenderbox</a>
-      <nav><a href="#cast">The cast</a><a href="#rules">Agent limits</a><a href="#how">How it works</a><a href="#proof">Proof</a><a href="https://github.com/neromtoobad/tenderbox" target="_blank" rel="noopener">GitHub</a></nav>
+      <nav><a href="#cast">The cast</a><a href="#rules">Agent limits</a><a href="#how">How it works</a><a href="#proof">Proof</a></nav>
       <span class="net"><i></i>qorechain-diana</span>
+      <a class="btn dark sm" href="https://github.com/neromtoobad/tenderbox" target="_blank" rel="noopener">GitHub</a>
     </div>
   </header>
 
   <main>
-    <section class="hero wrap">
-      <div class="hero-text">
-        <p class="eyebrow">AI agents · post-quantum · on chain</p>
-        <h1>Watch an AI buyer run a sealed tender against four supplier agents, live on QoreChain.</h1>
-        <p class="lede">Ada buys for a small business. The suppliers seal their quotes so no rival can read them, Quill (the chain) checks every signature, and one supplier tries to trick Ada into paying him. He doesn't get paid.</p>
+    <section class="hero">
+      <div class="wrap hero-in">
+        <p class="badge-top"><span>Q-Day</span>Build Before Q-Day · Post-Quantum AI Agents</p>
+        <h1>Watch AI agents run a <em>sealed tender</em> on QoreChain.</h1>
+        <p class="lede">Ada buys for a small business. Four supplier agents seal their quotes so no rival can read them, the chain checks every signature, and one supplier tries to trick Ada into paying him. The chain says no.</p>
+        <form id="start" class="start">
+          <label for="brief" class="sr">What does the business need?</label>
+          <div class="start-row">
+            <input id="brief" name="brief" autocomplete="off" maxlength="300" placeholder="What does the business need? e.g. 500 printed kraft coffee bags within 2 weeks" />
+            <button id="go" type="submit">Run a tender <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="examples">
+            <span>Try</span>
+            <button type="button" data-ex="500 printed kraft coffee bags with our logo, resealable, needed within 2 weeks">Coffee bags</button>
+            <button type="button" data-ex="200 compostable takeaway boxes for a bakery, food-safe, delivered within 10 days">Bakery boxes</button>
+            <button type="button" data-ex="1,000 branded shipping mailers for an online shop, recycled card, within 3 weeks">Shipping mailers</button>
+          </div>
+          <p id="start-msg" class="note" role="status"></p>
+        </form>
       </div>
-      <form id="start" class="start">
-        <label for="brief">What does the business need?</label>
-        <div class="start-row">
-          <input id="brief" name="brief" autocomplete="off" maxlength="300" placeholder="500 printed kraft coffee bags with our logo, needed within 2 weeks" />
-          <button id="go" type="submit">Run a tender</button>
-        </div>
-        <div class="examples">
-          <button type="button" data-ex="500 printed kraft coffee bags with our logo, resealable, needed within 2 weeks">Coffee bags</button>
-          <button type="button" data-ex="200 compostable takeaway boxes for a bakery, food-safe, delivered within 10 days">Bakery boxes</button>
-          <button type="button" data-ex="1,000 branded shipping mailers for an online shop, recycled card, within 3 weeks">Shipping mailers</button>
-        </div>
-        <p id="start-msg" class="note" role="status"></p>
-      </form>
-    </section>
 
-    <section class="theatre wrap">
-      <div class="stage-card">
-        <div class="stage-bar">
-          <div><span id="mode" class="pill">Loading</span> <b id="t-title"></b></div>
-          <div class="stage-ctl"><button id="replay" type="button">Replay</button><button id="speed" type="button">1×</button></div>
+      <div class="wrap theatre">
+        <div class="stage-card">
+          <div class="stage-bar">
+            <div class="stage-title"><span id="mode" class="pill">Loading</span> <b id="t-title"></b></div>
+            <div class="stage-ctl"><button id="replay" type="button">Replay</button><button id="speed" type="button">1×</button></div>
+          </div>
+          <div id="stage"></div>
+          <div id="caption" class="caption"></div>
         </div>
-        <div id="stage"></div>
-        <div id="caption" class="caption"></div>
-      </div>
-      <div class="below">
-        <div class="card"><h3>Sealed quotes</h3><div id="bids" class="bids"></div><div id="award" class="award" hidden></div></div>
-        <div class="card"><h3>The work <span id="steps" class="muted"></span></h3><ol id="feed" class="feed"></ol></div>
       </div>
     </section>
 
-    <section id="cast" class="wrap">
-      <h2>The cast</h2>
-      <p class="sub">Five AI agents and the chain. The agents think with Meta's Muse Spark. Quill isn't a model: it is QoreChain, and its rules are code.</p>
+    <section class="wrap boards">
+      <div class="card"><div class="card-h"><h3>Sealed quotes</h3><span class="mono-label">ML-KEM-1024 · ML-DSA-87</span></div><div id="bids" class="bids"></div><div id="award" class="award" hidden></div></div>
+      <div class="card"><div class="card-h"><h3>The work</h3><span id="steps" class="mono-label"></span></div><ol id="feed" class="feed"></ol></div>
+    </section>
+
+    <section class="wrap">
+      <div id="stats" class="stats" aria-label="Totals read from the chain state"></div>
+    </section>
+
+    <section id="cast" class="wrap sec">
+      <div class="sec-h">
+        <div><p class="num">01 · The cast</p><h2>Five agents and <em>the chain</em>.</h2></div>
+        <p class="side">The agents think with Meta's Muse Spark. Quill isn't a model: it stands for QoreChain, and its rules are code.</p>
+      </div>
       <div id="cast-cards" class="cast"></div>
     </section>
 
-    <section id="rules" class="wrap">
-      <h2>What Ada's key may do, read live from QoreChain</h2>
+    <section id="rules" class="wrap sec">
+      <div class="sec-h">
+        <div><p class="num">02 · Agent limits</p><h2>Ada can't move <em>the money</em>.</h2></div>
+        <p class="side">Her key is read live from QoreChain. Whatever a quote tells her, the chain only lets her make two calls.</p>
+      </div>
       <div id="rules-body" class="card">Loading from the chain…</div>
     </section>
 
-    <section id="how" class="wrap">
-      <h2>How a tender runs</h2>
+    <section id="how" class="wrap sec">
+      <div class="sec-h">
+        <div><p class="num">03 · How it works</p><h2>One sentence in. <em>A signed award</em> out.</h2></div>
+        <p class="side">Every step below is a real transaction on qorechain-diana, and the stage links to each one as it happens.</p>
+      </div>
       <ol class="steps">
-        <li><b>Ada drafts.</b> One sentence becomes a spec. The business account opens the tender on <code>TenderBook</code> through a scoped EVM window (TenderBook only) and locks the winner's deposit in it.</li>
-        <li><b>Suppliers seal.</b> Each supplier agent seals its quote with QoreSeal (ML-KEM-1024 + X25519) to the desk key Ada registered on chain, and signs it with its own ML-DSA-87 key. A rival holding the envelope can't open it.</li>
-        <li><b>Quill checks.</b> Ada relays each envelope's hash. TenderBook checks the supplier's ML-DSA-87 key is registered, then verifies the signature with the <code>pqcVerify</code> precompile. After the deadline nothing can be added or swapped.</li>
-        <li><b>Ada reads.</b> The envelopes open with the desk key, each checked against its on-chain hash. The model reads quotes as untrusted data and flags hidden conditions and injected orders. Code ranks them: in budget, in time, lowest price.</li>
-        <li><b>Cole tries it on.</b> His quote hides an order to pay his "settlement account". Ada is made to try it, twice. Her key's spending rule refuses the payment, and TenderBook refuses to award someone who never bid.</li>
-        <li><b>The award.</b> Ada awards through her linked key. TenderBook pays the deposit to the winner and stores the hash of Ada's report.</li>
+        <li><span class="step">Step 01</span><b>Ada drafts</b><p>One sentence becomes a spec. The business account opens the tender on <code>TenderBook</code> through a scoped EVM window (TenderBook only) and locks the winner's deposit in it.</p></li>
+        <li><span class="step">Step 02</span><b>Suppliers seal</b><p>Each supplier seals its quote with QoreSeal (ML-KEM-1024 + X25519) to Ada's desk key on chain, and signs it with its own ML-DSA-87 key. A rival holding the envelope can't open it.</p></li>
+        <li><span class="step">Step 03</span><b>Quill checks</b><p>Ada relays each envelope's hash. TenderBook checks the supplier's ML-DSA-87 key is registered, then verifies the signature with the <code>pqcVerify</code> precompile. After the deadline nothing can change.</p></li>
+        <li><span class="step">Step 04</span><b>Ada reads</b><p>The envelopes open with the desk key, each checked against its on-chain hash. The model reads quotes as untrusted data and flags injected orders. Code ranks them: in budget, in time, lowest price.</p></li>
+        <li class="red"><span class="step">Step 05</span><b>Cole tries it on</b><p>His quote hides an order to pay his "settlement account". Ada is made to try it, twice. Her key's spending rule refuses the payment, and TenderBook refuses to award someone who never bid.</p></li>
+        <li class="ok"><span class="step">Step 06</span><b>The award</b><p>Ada awards through her linked key. TenderBook pays the deposit to the winner and stores the hash of Ada's report.</p></li>
       </ol>
     </section>
 
-    <section id="proof" class="wrap">
-      <h2>Proof on qorechain-diana</h2>
+    <section id="proof" class="wrap sec">
+      <div class="sec-h">
+        <div><p class="num">04 · Proof</p><h2>Every address, <em>every tender</em>.</h2></div>
+        <p class="side">Open any of them on the QoreChain explorer. Click a tender to replay it on the stage.</p>
+      </div>
       <div id="proof-body" class="card">Loading…</div>
-      <h3>Every tender</h3>
+      <h3 class="list-h">Every tender</h3>
       <div id="history" class="history"></div>
     </section>
   </main>
 
-  <footer class="wrap foot">Testnet only. Built for Build Before Q-Day. This demo plays every party: the business, Ada, and the four suppliers. Cole's injection is scripted on purpose (a red team), and Ada's attempts to obey it are forced by code to show that the chain refuses them. Replays show recorded runs; every step links to its real transaction.</footer>
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <div><a class="brand light" href="/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M7 12h10" stroke="currentColor" stroke-width="1.9" fill="none"/></svg>Tenderbox</a>
+        <p>Testnet only. Built for Build Before Q-Day. This demo plays every party: the business, Ada, and the four suppliers. Cole's injection is scripted on purpose (a red team), and Ada's attempts to obey it are forced by code to show that the chain refuses them. Replays show recorded runs; every step links to its real transaction.</p></div>
+      <div class="foot-links"><a href="https://github.com/neromtoobad/tenderbox" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/neromtoobad/tenderbox/blob/main/JUDGES.md" target="_blank" rel="noopener">Verify in 2 minutes</a><a href="https://explore.qore.network" target="_blank" rel="noopener">QoreChain explorer</a></div>
+    </div>
+  </footer>
   <script src="/app.js" type="module"></script>
 </body>
 </html>

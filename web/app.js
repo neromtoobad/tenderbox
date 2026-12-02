@@ -33,7 +33,24 @@ const BLURB = {
 };
 function renderCast() {
   $("#cast-cards").innerHTML = Object.entries(CAST).map(([id, c]) => `<div class="c ${id === "quill" ? "chain" : id === "cole" ? "red" : ""}">
-    <img src="${head(id)}" alt=""><b>${c.name}</b><span class="r">${esc(c.role)}</span><span class="m">${esc(c.model)}</span><span class="r">${BLURB[id]}</span></div>`).join("");
+    <div class="pic"><i style="background-image:url(/cast/${id}.webp)" role="img" aria-label="${esc(c.name)}"></i></div>
+    <div class="body"><b>${c.name}</b><span class="r">${esc(c.role)}</span><span class="m">${esc(c.model)}</span><span class="d">${BLURB[id]}</span></div></div>`).join("");
+}
+
+// Totals for the dark band, counted from the recorded tenders (nothing typed in by hand).
+function renderStats() {
+  const ts = state?.tenders ?? [];
+  const onChain = ts.filter((t) => t.openTx).length;
+  const sealed = ts.reduce((n, t) => n + (t.quotes ?? []).filter((q) => q.committed).length, 0);
+  const refused = ts.reduce((n, t) => n + (t.drills ?? []).filter((d) => d.refused).length, 0);
+  const paid = ts.reduce((n, t) => n + (t.award?.ok ? Number(t.award.depositQor) || 0 : 0), 0);
+  const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+  $("#stats").innerHTML = [
+    [onChain, "tenders opened on QoreChain"],
+    [sealed, "quotes sealed and signature-checked on chain"],
+    [refused, "payment tricks refused by the chain"],
+    [fmt(paid), "QOR paid to winning suppliers by TenderBook"],
+  ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
 }
 
 function renderRules() {
@@ -188,7 +205,7 @@ es.addEventListener("tender", (ev) => {
   if (i >= 0) state.tenders[i] = t; else state.tenders.unshift(t);
   state.busy = ACTIVE.includes(t.status);
   $("#go").disabled = state.busy;
-  renderHistory();
+  renderHistory(); renderStats();
   if (director.tender?.id === t.id) director.tender = t;
   else if (ACTIVE.includes(t.status) && director.mode !== "live") direct(t, "live");   // someone started a tender: everyone watches it live
   if (!ACTIVE.includes(t.status)) setTimeout(() => fetch("/api/state").then((r) => r.json()).then((s) => { state = s; renderRules(); }), 4000);
@@ -197,10 +214,17 @@ es.addEventListener("tender", (ev) => {
 (async () => {
   renderCast();
   state = await (await fetch("/api/state")).json();
-  renderRules(); renderProof(); renderHistory();
+  renderRules(); renderProof(); renderHistory(); renderStats();
   $("#go").disabled = state.busy;
   const wanted = location.pathname.startsWith("/t/") ? location.pathname.slice(3) : null;
   const live = state.tenders.find((t) => ACTIVE.includes(t.status));
   const pick = (wanted && state.tenders.find((t) => t.id === wanted)) || live || state.tenders.find((t) => t.status === "awarded") || state.tenders[0];
   if (pick) direct(pick, ACTIVE.includes(pick.status) ? "live" : "replay");
 })().catch((e) => { $("#caption").textContent = `Could not load: ${e.message}`; });
+
+// Header border once the page scrolls, and a gentle reveal for sections.
+addEventListener("scroll", () => document.querySelector(".top").classList.toggle("scrolled", scrollY > 8), { passive: true });
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".sec, .stats").forEach((el) => { el.classList.add("reveal"); io.observe(el); });
+}

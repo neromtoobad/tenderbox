@@ -9,6 +9,15 @@
 
 ![Tenderbox](web/cover.png)
 
+## The Tender House
+
+The page is a cutaway building where the agents act out each tender as it happens on chain. Ada (the buyer agent) rides the lift from her desk to the tender box, the four supplier agents walk from their booths to drop sealed envelopes, and Quill, the gatekeeper, stamps each signature as the chain verifies it, or blocks the vault when the chain refuses a payment. Every scene is driven by a real log entry, and every stamp links to its transaction.
+
+- **Live:** when someone presses *Run a tender*, every open page switches to the live run (server-sent events from `agent/src/server.ts`).
+- **Replay:** when nothing is running, the stage replays a recorded run from `evidence/` and labels it "Replay of a real run" with its date.
+- **Code:** `web/stage.js` (the scene engine: walking, the lift, speech, stamps, tokens) and `play()` in the same file, which maps each log kind to a scene. Characters were drawn with an image model and cut into sprite strips by `design/scripts/sprites.py`.
+- The cast: Ada (buyer, Claude Sonnet), Nora, Karl and Priya (suppliers, Claude Haiku), Cole (the scripted red-team supplier, "Crate & Co"), and Quill, who is not a model: Quill stands for QoreChain's own rules.
+
 ## How it works: one tender
 
 1. **The owner asks.** "500 printed kraft coffee bags, resealable, within 2 weeks." The buyer agent (Claude Sonnet) turns this into a spec: quantity, deadline, budget, a deposit of up to 30% of the budget, and must-haves.
@@ -84,7 +93,7 @@ The rubric map (each criterion → where to look) is in [JUDGES.md](JUDGES.md#ru
 
 ## Built during the event
 
-Everything in this repo was written on Dec 2 2026, inside the Build Before Q-Day window (Nov 4 – Dec 2). The first commit is from that day, and no earlier code of ours was reused. Patterns from the QoreChain workshop repo (Apache-2.0) are credited below. The `simulate` calls in `agent/src/chain.ts` and `agent/src/seal.ts` are the chain's gas estimation, not simulated results. Every result shown on the site is a real transaction on qorechain-diana.
+Everything in this repo was written on Dec 2 2026, inside the Build Before Q-Day window (Nov 4 – Dec 2). The first commit is from that day, and no earlier code of ours was reused. Patterns from the QoreChain workshop repo (Apache-2.0) are credited below. The `simulate` calls in `agent/src/chain.ts` and `agent/src/seal.ts` are the chain's gas estimation, not simulated results. Every result shown on the site is a real transaction on qorechain-diana. The idea of staging agents as characters in a building follows our earlier project Parallax; none of its code or art was reused. `web/stage.js`, `design/scripts/sprites.py` and the character art were made during the event.
 
 ## Not built yet
 
@@ -101,7 +110,7 @@ cp ../.env.example ../.env          # add ANTHROPIC_API_KEY
 npm run setup -- keys               # prints the owner address: fund it from the QoreChain faucet
 npm run setup -- distribute && npm run setup -- register && npm run setup -- deploy && npm run setup -- link
 npm run tender -- "200 compostable takeaway boxes, within 10 days"
-npm start                           # the office page on http://localhost:8787
+npm start                           # the Tender House page on http://localhost:8787
 ```
 
 ## Built with

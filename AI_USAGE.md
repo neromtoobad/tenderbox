@@ -7,6 +7,7 @@ Tenderbox was built AI-native, and AI also runs inside the product. Both are des
 - **Builder:** one person directing Claude Code (Anthropic) during the event, Dec 2 2026. The builder chose the idea and made the product decisions. Claude Code wrote the code, tests and docs, ran the chain setup scripts, and debugged them against qorechain-diana.
 - **Ideation:** Claude Code read all 338 public projects on build.qorechain.io and grouped them by theme. Of the 69 in Post-Quantum AI Agents, most are bill-payers or spending leashes. Nobody runs a competitive process between agents, which became the gap Tenderbox targets.
 - **Reference code:** the QoreChain workshop repo (`build-before-qday`, Apache-2.0) was read for the hybrid-signing, QoreSeal and authenticator patterns. `agent/src/seal.ts`, function `sendTx`, follows workshop-3's `seal.mjs` transaction flow. No other prior code was used, and the repo's first commit is from the event day.
+- **Art:** the building and the six characters were generated with an image model (Higgsfield, `gpt_image_2_5`, 13 images) from prompts Claude Code wrote. `design/scripts/sprites.py` keys out the backgrounds and cuts each sheet into an 8-frame strip (4 poses, 4 walk frames). The source sheets are in `design/sheets/`.
 - **Checks on the AI's work:** 17 Foundry tests on `TenderBook` (forged signatures, swapped envelopes, late commits, non-bidder awards, fuzzed deposit ≤ escrow) and live runs on the testnet, recorded in `evidence/`.
 
 ## How AI runs inside the product

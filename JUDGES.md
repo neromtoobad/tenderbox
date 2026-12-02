@@ -4,8 +4,9 @@ No wallet and no sign-in needed.
 
 | Do this | You see |
 |---|---|
-| Open https://tenderbox.nerom.site and scroll to **Every tender** | Each tender run on qorechain-diana, with its status. Open one to see the four bids, the forced attack attempts and the award, each with a tx link. |
-| Scroll to **What the buyer agent's key may do** | The agent key's rule, read live from the chain: only `TenderBook.commitQuote` and `TenderBook.award`, at most 1 uqor per call and per day, plus the expiry and the number of calls made so far. |
+| Open https://tenderbox.nerom.site and watch the Tender House | A recorded tender acted out by the agents (labelled "Replay of a real run"). Each stamp and refusal links to its tx. Press **2×** or **4×** to speed it up. |
+| Scroll to **Every tender** | Each tender run on qorechain-diana, with its status. Open one to see the four bids, the forced attack attempts and the award, each with a tx link. |
+| Scroll to **What Ada's key may do** | The agent key's rule, read live from the chain: only `TenderBook.commitQuote` and `TenderBook.award`, at most 1 uqor per call and per day, plus the expiry and the number of calls made so far. |
 | Open the "refused by the chain" drill tx [AB88D42F…](https://explore.qore.network/tx/AB88D42FD497361E34DA2B3561E73C5BB9EFFAE5C41A8EE810239089F4BE7355) | A `MsgExecuteEVM` from the agent key that tried to send 10 QOR to an outside address. The authenticator's result is `success=false`, `per-tx limit 1uqor exceeded`. |
 | Open a commit tx, e.g. [7573887F…](https://explore.qore.network/tx/7573887FB62E54CA8CDAB3390B79D60A34CAC12968CA07F2F93435189018FD99) | A relayed `commitQuote` carrying a 4,627-byte ML-DSA-87 signature, which TenderBook verified on chain with `pqcVerify`. |
 | `curl https://api-testnet.qore.host/qorechain/pqc/v1/kem/qor1fnx6sep6dyspnl767late9w99m00485f76qlwa` | The buyer desk's ML-KEM-1024 public key on chain: the key every quote is sealed to. |

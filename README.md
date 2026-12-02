@@ -16,13 +16,13 @@ The page is a cutaway building where the agents act out each tender as it happen
 - **Live:** when someone presses *Run a tender*, every open page switches to the live run (server-sent events from `agent/src/server.ts`).
 - **Replay:** when nothing is running, the stage replays a recorded run from `evidence/` and labels it "Replay of a real run" with its date.
 - **Code:** `web/stage.js` (the scene engine: walking, the lift, speech, stamps, tokens) and `play()` in the same file, which maps each log kind to a scene. Characters were drawn with an image model and cut into sprite strips by `design/scripts/sprites.py`.
-- The cast: Ada (buyer, Claude Sonnet), Nora, Karl and Priya (suppliers, Claude Haiku), Cole (the scripted red-team supplier, "Crate & Co"), and Quill, who is not a model: Quill stands for QoreChain's own rules.
+- The cast: Ada (buyer) and Nora, Karl and Priya (suppliers), all running on Meta's Muse Spark 1.3, Cole (the scripted red-team supplier, "Crate & Co"), and Quill, who is not a model: Quill stands for QoreChain's own rules.
 
 ## How it works: one tender
 
-1. **The owner asks.** "500 printed kraft coffee bags, resealable, within 2 weeks." The buyer agent (Claude Sonnet) turns this into a spec: quantity, deadline, budget, a deposit of up to 30% of the budget, and must-haves.
+1. **The owner asks.** "500 printed kraft coffee bags, resealable, within 2 weeks." The buyer agent (Muse Spark 1.3) turns this into a spec: quantity, deadline, budget, a deposit of up to 30% of the budget, and must-haves.
 2. **The deposit is locked.** The owner account opens a **scoped EVM window** (TenderBook is the only allowed target, 4 txs, about an hour). It then calls `TenderBook.open`, which holds the deposit in escrow.
-3. **Suppliers seal.** Four supplier agents (Claude Haiku) each write a quote. Each one:
+3. **Suppliers seal.** Four supplier agents (Muse Spark 1.3, low reasoning effort) each write a quote. Each one:
    - **seals it with QoreSeal (ML-KEM-1024 + X25519)** to the buyer desk's KEM key, read from the chain
    - **signs** the envelope hash with its own registered **ML-DSA-87** key
 
@@ -107,7 +107,7 @@ Everything in this repo was written on Dec 2 2026, inside the Build Before Q-Day
 ```bash
 cd contracts && forge install foundry-rs/forge-std --no-git && forge build && forge test
 cd ../agent && npm ci
-cp ../.env.example ../.env          # add ANTHROPIC_API_KEY
+cp ../.env.example ../.env          # add META_API_KEY (Meta Model API)
 npm run setup -- keys               # prints the owner address: fund it from the QoreChain faucet
 npm run setup -- distribute && npm run setup -- register && npm run setup -- deploy && npm run setup -- link
 npm run tender -- "200 compostable takeaway boxes, within 10 days"
@@ -127,7 +127,7 @@ npm start                           # the Tender House page on http://localhost:
 - `@qorechain/qoreseal`: `sealToAddresses`, `open`, recipient cards, KEM registration
 - `@qorechain/qoresign`
 - QoreChain precompiles `pqcVerify` (0x…0a01) and `pqcKeyStatus` (0x…0a02)
-- Anthropic Claude: Sonnet 5.5 (buyer) and Haiku 5.5 (suppliers)
+- Meta Model API: Muse Spark 1.3 for the buyer (medium reasoning) and the suppliers (low reasoning), called from `agent/src/llm.ts`. The three tenders recorded in `evidence/` ran on Anthropic Claude (Sonnet 5.5 buyer, Haiku 5.5 suppliers); the agents moved to Muse on Dec 2.
 - Foundry, viem, Hono
 
 **Credits:** the hybrid-transaction and QoreSeal flows follow the patterns in the QoreChain workshop repo `build-before-qday` (Apache-2.0). See [AI_USAGE.md](AI_USAGE.md) for how this was built.

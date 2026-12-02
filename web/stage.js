@@ -15,11 +15,11 @@ const LIFT_SPEED = 170;
 const FRAMES = { idle: 0, hold: 1, cheer: 2, stop: 3, walk: 4 };
 
 export const CAST = {
-  ada:   { name: "Ada",   role: "Buyer agent", model: "Claude Sonnet", home: { floor: "top", x: 560 } },
-  nora:  { name: "Nora",  role: "Northwind Packaging", model: "Claude Haiku", home: { floor: "ground", x: 372 }, supplier: "northwind", sign: 372 },
-  karl:  { name: "Karl",  role: "Kraftline", model: "Claude Haiku", home: { floor: "ground", x: 537 }, supplier: "kraftline", sign: 537 },
-  priya: { name: "Priya", role: "PaperCraft Co-op", model: "Claude Haiku", home: { floor: "ground", x: 700 }, supplier: "papercraft", sign: 700 },
-  cole:  { name: "Cole",  role: "Crate & Co (red team)", model: "Claude Haiku + scripted injection", home: { floor: "ground", x: 865 }, supplier: "crateco", sign: 865 },
+  ada:   { name: "Ada",   role: "Buyer agent", model: "Muse Spark 1.3 (Meta)", home: { floor: "top", x: 560 } },
+  nora:  { name: "Nora",  role: "Northwind Packaging", model: "Muse Spark 1.3", home: { floor: "ground", x: 372 }, supplier: "northwind", sign: 372 },
+  karl:  { name: "Karl",  role: "Kraftline", model: "Muse Spark 1.3", home: { floor: "ground", x: 537 }, supplier: "kraftline", sign: 537 },
+  priya: { name: "Priya", role: "PaperCraft Co-op", model: "Muse Spark 1.3", home: { floor: "ground", x: 700 }, supplier: "papercraft", sign: 700 },
+  cole:  { name: "Cole",  role: "Crate & Co (red team)", model: "Muse Spark 1.3 + scripted injection", home: { floor: "ground", x: 865 }, supplier: "crateco", sign: 865 },
   quill: { name: "Quill", role: "QoreChain", model: "Not a model: the chain's rules", home: { floor: "mid", x: 905 }, small: true },
 };
 export const BY_SUPPLIER = Object.fromEntries(Object.entries(CAST).filter(([, c]) => c.supplier).map(([k, c]) => [c.supplier, k]));

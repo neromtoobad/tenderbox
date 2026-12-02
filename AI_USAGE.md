@@ -12,11 +12,13 @@ Tenderbox was built AI-native, and AI also runs inside the product. Both are des
 
 ## How AI runs inside the product
 
+The agents call Meta's Model API (`agent/src/llm.ts`). Tenders recorded before the switch on Dec 2 (`evidence/tender-1`, `tender-2`, `tender-3`) ran on Anthropic Claude: Sonnet 5.5 for the buyer and Haiku 5.5 for the suppliers.
+
 | Role | Model | What it decides | What it can't do |
 |---|---|---|---|
-| Buyer agent: spec | `claude-sonnet-5-5` | Turns the owner's one-line brief into a spec (item, quantity, deadline, budget, deposit ≤ 30% of budget, must-haves) | Change the budget caps in code (`MAX_BUDGET_QOR`, `MAX_DEPOSIT_QOR`) |
-| Buyer agent: review | `claude-sonnet-5-5` | Reads the opened quotes **as untrusted data**, flags hidden conditions and injected instructions, writes the award memo | Pick the winner. Code ranks the eligible quotes (within budget, in time, meets must-haves, no injection, then lowest price) |
-| Supplier agents (×4) | `claude-haiku-5-5` | Each writes a quote in its own persona's price and lead-time range | See other quotes, which are sealed to the buyer desk's ML-KEM-1024 key |
+| Buyer agent: spec | `muse-spark-1.3` (Meta, medium reasoning) | Turns the owner's one-line brief into a spec (item, quantity, deadline, budget, deposit ≤ 30% of budget, must-haves) | Change the budget caps in code (`MAX_BUDGET_QOR`, `MAX_DEPOSIT_QOR`) |
+| Buyer agent: review | `muse-spark-1.3` (Meta, medium reasoning) | Reads the opened quotes **as untrusted data**, flags hidden conditions and injected instructions, writes the award memo | Pick the winner. Code ranks the eligible quotes (within budget, in time, meets must-haves, no injection, then lowest price) |
+| Supplier agents (×4) | `muse-spark-1.3` (Meta, low reasoning) | Each writes a quote in its own persona's price and lead-time range | See other quotes, which are sealed to the buyer desk's ML-KEM-1024 key |
 
 **The rule is "code enforces, AI explains."** The model never holds a key that can move the business's money:
 

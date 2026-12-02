@@ -127,7 +127,7 @@ npm start                           # the Tender House page on http://localhost:
 - `@qorechain/qoreseal`: `sealToAddresses`, `open`, recipient cards, KEM registration
 - `@qorechain/qoresign`
 - QoreChain precompiles `pqcVerify` (0x…0a01) and `pqcKeyStatus` (0x…0a02)
-- Meta Model API: Muse Spark 1.3 for the buyer (medium reasoning) and the suppliers (low reasoning), called from `agent/src/llm.ts`. The three tenders recorded in `evidence/` ran on Anthropic Claude (Sonnet 5.5 buyer, Haiku 5.5 suppliers); the agents moved to Muse on Dec 2.
+- Meta Model API: Muse Spark 1.3 for the buyer (medium reasoning) and the suppliers (low reasoning), called from `agent/src/llm.ts`. The first three tenders in `evidence/` ran on Anthropic Claude (Sonnet 5.5 buyer, Haiku 5.5 suppliers); the agents moved to Muse on Dec 2, and `evidence/tender-4-muse.json` is a live run on Muse (awarded to Kraftline at 5.8 QOR). The server runs in Railway's Singapore region: from its US region the Meta key listed no models.
 - Foundry, viem, Hono
 
 **Credits:** the hybrid-transaction and QoreSeal flows follow the patterns in the QoreChain workshop repo `build-before-qday` (Apache-2.0). See [AI_USAGE.md](AI_USAGE.md) for how this was built.

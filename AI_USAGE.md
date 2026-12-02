@@ -12,7 +12,7 @@ Tenderbox was built AI-native, and AI also runs inside the product. Both are des
 
 ## How AI runs inside the product
 
-The agents call Meta's Model API (`agent/src/llm.ts`). Tenders recorded before the switch on Dec 2 (`evidence/tender-1`, `tender-2`, `tender-3`) ran on Anthropic Claude: Sonnet 5.5 for the buyer and Haiku 5.5 for the suppliers.
+The agents call Meta's Model API (`agent/src/llm.ts`). Tenders recorded before the switch on Dec 2 (`evidence/tender-1`, `tender-2`, `tender-3`) ran on Anthropic Claude: Sonnet 5.5 for the buyer and Haiku 5.5 for the suppliers. `evidence/tender-4-muse.json` is the first live run on Muse.
 
 | Role | Model | What it decides | What it can't do |
 |---|---|---|---|

@@ -228,3 +228,10 @@ if ("IntersectionObserver" in window) {
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
   document.querySelectorAll(".sec, .stats").forEach((el) => { el.classList.add("reveal"); io.observe(el); });
 }
+
+// Menu button for narrow screens.
+const menuBtn = document.querySelector(".menu-btn"), menu = document.getElementById("menu");
+const setMenu = (open) => { menu.classList.toggle("open", open); menuBtn.setAttribute("aria-expanded", String(open)); };
+menuBtn?.addEventListener("click", () => setMenu(!menu.classList.contains("open")));
+menu?.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });

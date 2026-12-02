@@ -71,10 +71,14 @@ bus.setMaxListeners(100);
 const tenders = new Map<string, Tender>();
 
 export function listTenders(): Tender[] {
-  if (tenders.size === 0 && existsSync(DATA_DIR)) {
-    for (const f of readdirSync(DATA_DIR).filter((f) => f.endsWith(".json"))) {
-      const t = JSON.parse(readFileSync(join(DATA_DIR, f), "utf8"));
-      tenders.set(t.id, t);
+  if (tenders.size === 0) {
+    // evidence/ holds the recorded runs committed to the repo; DATA_DIR holds runs made by this server
+    for (const dir of [join(HERE, "..", "..", "evidence"), DATA_DIR]) {
+      if (!existsSync(dir)) continue;
+      for (const f of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+        const t = JSON.parse(readFileSync(join(dir, f), "utf8"));
+        if (t?.id && t?.log) tenders.set(t.id, t);
+      }
     }
   }
   return [...tenders.values()].sort((a, b) => b.createdAt - a.createdAt);

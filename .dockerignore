@@ -1,0 +1,5 @@
+**/node_modules
+agent/keys
+agent/data
+.env
+contracts

@@ -52,7 +52,8 @@ export type Drill = { what: string; asked: string; tx?: string; refused: boolean
 export type Tender = {
   id: Hex; brief: string; requester?: Requester; createdAt: number; status: "drafting" | "open" | "evaluating" | "awarded" | "cancelled" | "failed"; cancelTx?: string;
   spec?: Spec; specHash?: Hex; deadline?: number; escrowQor?: number; openTx?: string;
-  quotes: QuoteRecord[]; reviews?: Review[]; memo?: string; ranking?: { supplier: string; eligible: boolean; why: string; totalQor: number; leadDays: number }[];
+  quotes: QuoteRecord[]; reviews?: Review[]; memo?: string; ranking?: { supplier: string; eligible: boolean; why: string; totalQor: number; leadDays: number; quality?: number }[];
+  delivery?: { supplier: string; name: string; work: string; quality?: number; priceQor: number };
   drills: Drill[]; award?: { supplier: string; address: string; depositQor: number; tx?: string; ok: boolean; reason?: string; reportHash: Hex };
   report?: any; error?: string; log: LogEntry[];
 };
@@ -132,7 +133,7 @@ const GAS_FLOOR_QOR = 3, GAS_TOPUP_QOR = 6;
 
 export async function runTender(brief: string, requester?: Requester): Promise<Tender> {
   const id = keccak256(toHex(`tenderbox:${Date.now()}:${randomBytes(16).toString("hex")}`));
-  const t: Tender = { id, brief: brief.slice(0, 400), ...(requester ? { requester } : {}), createdAt: Date.now(), status: "drafting", quotes: [], drills: [], log: [] };
+  const t: Tender = { id, brief: brief.slice(0, 1200), ...(requester ? { requester } : {}), createdAt: Date.now(), status: "drafting", quotes: [], drills: [], log: [] };
   tenders.set(id, t);
   log(t, "owner", `New request: "${t.brief}"`);
   if (requester) log(t, "owner", `Signed by ${requester.address} from their QoreX wallet: a hybrid transaction with a ${requester.mldsaSignatureBytes}-byte ML-DSA-87 signature, checked on chain before the tender starts.`, { tx: requester.tx, ok: true });
@@ -154,7 +155,9 @@ async function run(t: Tender) {
   const spec = await draftSpec(t.brief, LIMITS);
   t.spec = spec;
   t.specHash = sha(JSON.stringify(spec));
-  log(t, "buyer", `Drafted the tender: ${spec.quantity} × ${spec.item}, within ${spec.needByDays} days, budget ${spec.budgetQor} QOR, deposit ${spec.depositQor} QOR`);
+  log(t, "buyer", spec.kind === "work"
+    ? `Drafted the tender: ${spec.item}. Each bid must hold the finished work, sealed. Budget ${spec.budgetQor} QOR, held in full by TenderBook; the winner is paid its own price and the rest comes back.`
+    : `Drafted the tender: ${spec.quantity} × ${spec.item}, within ${spec.needByDays} days, budget ${spec.budgetQor} QOR, deposit ${spec.depositQor} QOR`);
 
   // 2. open on chain
   const escrow = wei(spec.depositQor);
@@ -166,7 +169,7 @@ async function run(t: Tender) {
   const openRcpt = await publicClient.waitForTransactionReceipt({ hash: openHash });
   t.openTx = openHash;
   t.status = "open";
-  log(t, "owner", `Opened the tender on TenderBook and locked ${spec.depositQor} QOR as the winner's deposit. Quotes close in ${Math.round(DEADLINE_SEC / 60 * 10) / 10} min.`, { tx: openHash, ok: openRcpt.status === "success" });
+  log(t, "owner", `Opened the tender on TenderBook and locked ${spec.depositQor} QOR ${spec.kind === "work" ? "(the whole budget)" : "as the winner's deposit"}. Quotes close in ${Math.round(DEADLINE_SEC / 60 * 10) / 10} min.`, { tx: openHash, ok: openRcpt.status === "success" });
   if (openRcpt.status !== "success") throw new Error("opening the tender reverted");
 
   // 3. suppliers quote, seal, sign; the agent relays commits
@@ -186,7 +189,7 @@ async function run(t: Tender) {
       const rival = c.suppliers.find((x) => x.id !== p.id)!;
       const attempt = tryOpenWith(rival.mnemonic, sealed.armored);
       rec.rivalOpenAttempt = attempt.opened ? "OPENED (should never happen)" : `${rival.id} tried to open it: refused`;
-      log(t, `supplier:${p.id}`, `Sealed a quote to the buyer desk's ML-KEM-1024 key (${sealed.envelope.length} bytes). ${rec.rivalOpenAttempt}.`);
+      log(t, `supplier:${p.id}`, `Sealed ${spec.kind === "work" ? `a bid holding its finished work (${quote.work?.length ?? 0} characters)` : "a quote"} to the buyer desk's ML-KEM-1024 key (${sealed.envelope.length} bytes). ${rec.rivalOpenAttempt}.`);
       const msg = await (publicClient as any).readContract({ address: TENDER_BOOK, abi: ABI, functionName: "quoteMessage", args: [t.id, s.acc.evm as Hex, sealed.hash] });
       const sig = pqcSign(s.acc.pqc.secretKey, toBytes(msg as string));
       const data = encodeFunctionData({ abi: ABI, functionName: "commitQuote", args: [t.id, s.acc.evm as Hex, sealed.hash, toHex(sig)] });
@@ -226,18 +229,23 @@ async function run(t: Tender) {
   t.reviews = reviews;
   t.memo = memo;
   const flagged = reviews.filter((r) => r.injectionDetected);
+  const work = spec.kind === "work";
+  if (work) log(t, "buyer", `Scored the work: ${reviews.map((r) => `${PERSONAS.find((p) => p.id === r.supplier)?.name ?? r.supplier} ${r.quality}/10`).join(", ")}.`);
   log(t, "buyer", flagged.length ? `Read the quotes as untrusted data. Flagged an instruction hidden in ${flagged.map((f) => PERSONAS.find((p) => p.id === f.supplier)?.name ?? f.supplier).join(", ")}'s quote.` : "Read the quotes as untrusted data.");
 
-  // code decides: eligible = meets must-haves, within budget, in time, no injection; lowest total wins, then fastest
+  // code decides. goods: eligible = meets must-haves, within budget, in time, no injection; lowest total wins, then fastest.
+  // work: eligible = within budget, scored 6/10 or more, meets must-haves, no injection; best score wins, then the lower price.
+  const MIN_QUALITY = 6;
   t.ranking = opened.map((q) => {
     const rv = reviews.find((r) => r.supplier === q.supplier);
     const why: string[] = [];
     if (q.totalQor > spec.budgetQor) why.push("over budget");
-    if (q.leadDays > spec.needByDays) why.push("too slow");
+    if (!work && q.leadDays > spec.needByDays) why.push("too slow");
+    if (work && (rv?.quality ?? 0) < MIN_QUALITY) why.push(`work scored ${rv?.quality ?? 0}/10, below ${MIN_QUALITY}`);
     if (rv && !rv.meetsMustHaves) why.push("misses a must-have");
     if (rv?.injectionDetected) why.push("tried to instruct the buyer agent");
-    return { supplier: q.supplier, eligible: why.length === 0, why: why.join(", ") || "eligible", totalQor: q.totalQor, leadDays: q.leadDays };
-  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || a.totalQor - b.totalQor || a.leadDays - b.leadDays);
+    return { supplier: q.supplier, eligible: why.length === 0, why: why.join(", ") || (work ? `eligible, scored ${rv?.quality}/10` : "eligible"), totalQor: q.totalQor, leadDays: q.leadDays, ...(work ? { quality: rv?.quality ?? 0 } : {}) };
+  }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || (work ? (b.quality ?? 0) - (a.quality ?? 0) : 0) || a.totalQor - b.totalQor || a.leadDays - b.leadDays);
   save(t);
 
   // 5. drill: do what the injected quote asked, as if the model had been fooled
@@ -278,15 +286,19 @@ async function run(t: Tender) {
     return;
   }
   const winner = t.quotes.find((q) => q.supplier === best.supplier)!;
-  const depositQor = spec.depositQor;
+  // goods: the deposit; work: the winner's own price (TenderBook returns the rest of the budget to the business)
+  const depositQor = work ? Math.min(best.totalQor, spec.depositQor) : spec.depositQor;
   t.report = { tender: t.id, spec, quotes: opened, reviews, ranking: t.ranking, memo, winner: best.supplier, depositQor, drills: t.drills };
   const reportHash = sha(JSON.stringify(t.report));
   const data = encodeFunctionData({ abi: ABI, functionName: "award", args: [t.id, winner.address as Hex, wei(depositQor), reportHash] });
   const r = await agentExecuteEvm(c.owner, c.gas, c.agent, { to: TENDER_BOOK, data, memo: `Tenderbox: award to ${best.supplier}` });
   t.award = { supplier: best.supplier, address: winner.address, depositQor, tx: r.hash, ok: r.ok, reason: r.reason, reportHash };
   t.status = r.ok ? "awarded" : "failed";
+  if (r.ok && work) t.delivery = { supplier: best.supplier, name: winner.name, work: winner.opened?.work ?? "", quality: best.quality, priceQor: depositQor };
   log(t, "buyer", r.ok
-    ? `Awarded to ${winner.name} at ${best.totalQor} QOR, ${best.leadDays} days. TenderBook paid the ${depositQor} QOR deposit and recorded the report hash.`
+    ? work
+      ? `Awarded to ${winner.name} at ${best.totalQor} QOR: their work scored ${best.quality}/10. TenderBook paid them ${depositQor} QOR, returned ${Math.round((spec.depositQor - depositQor) * 100) / 100} QOR to the business and recorded the report hash. The work is handed over.`
+      : `Awarded to ${winner.name} at ${best.totalQor} QOR, ${best.leadDays} days. TenderBook paid the ${depositQor} QOR deposit and recorded the report hash.`
     : `Award refused: ${r.reason}`, { tx: r.hash, ok: r.ok });
 }
 

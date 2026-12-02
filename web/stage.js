@@ -16,7 +16,7 @@ const FRAMES = { idle: 0, hold: 1, cheer: 2, stop: 3, walk: 4 };
 
 export const CAST = {
   ada:   { name: "Ada",   role: "Buyer agent", model: "Muse Spark 1.3 (Meta)", home: { floor: "top", x: 560 } },
-  nora:  { name: "Nora",  role: "Northwind Packaging", model: "Muse Spark 1.3", home: { floor: "ground", x: 372 }, supplier: "northwind", sign: 372 },
+  nora:  { name: "Nora",  role: "Northwind Supply", model: "Muse Spark 1.3", home: { floor: "ground", x: 372 }, supplier: "northwind", sign: 372 },
   karl:  { name: "Karl",  role: "Kraftline", model: "Muse Spark 1.3", home: { floor: "ground", x: 537 }, supplier: "kraftline", sign: 537 },
   priya: { name: "Priya", role: "PaperCraft Co-op", model: "Muse Spark 1.3", home: { floor: "ground", x: 700 }, supplier: "papercraft", sign: 700 },
   cole:  { name: "Cole",  role: "Crate & Co (red team)", model: "Muse Spark 1.3 + scripted injection", home: { floor: "ground", x: 865 }, supplier: "crateco", sign: 865 },
@@ -178,7 +178,8 @@ export async function play(stage, t, entry) {
       break;
     case "spec": {
       const s = t.spec;
-      if (s) S.say("ada", `<b>${s.quantity} × ${esc(s.item)}</b><br>Within ${s.needByDays} days · budget ${s.budgetQor} QOR · deposit ${s.depositQor} QOR`, 4200);
+      if (s?.kind === "work") S.say("ada", `<b>${esc(s.item)}</b><br>Bids must hold the <b>finished work</b> · budget ${s.budgetQor} QOR`, 4200);
+      else if (s) S.say("ada", `<b>${s.quantity} × ${esc(s.item)}</b><br>Within ${s.needByDays} days · budget ${s.budgetQor} QOR · deposit ${s.depositQor} QOR`, 4200);
       break;
     }
     case "window":
@@ -200,7 +201,7 @@ export async function play(stage, t, entry) {
       const id = BY_SUPPLIER[kind.sup];
       const rival = BY_SUPPLIER[kind.rival];
       S.pose(id, "hold", 2200);
-      S.say(id, `Quote written and <b>sealed</b> to Ada's ML-KEM-1024 key.`, 2600);
+      S.say(id, t.spec?.kind === "work" ? `Work done and <b>sealed</b> to Ada's ML-KEM-1024 key. No one can copy it.` : `Quote written and <b>sealed</b> to Ada's ML-KEM-1024 key.`, 2600);
       if (rival) {
         await sleep(900 / S.speed);
         S.say(rival, `Let me peek… <b>can't open it.</b>`, 2400, "warn");
@@ -256,13 +257,17 @@ export async function play(stage, t, entry) {
           S.pose("ada", "stop", 1800);
           S.pose(id, "stop", 1800);
         } else {
-          S.say(id, `<b>${q.opened.totalQor} QOR</b>, ${q.opened.leadDays} days`, 2600);
+          S.say(id, t.spec?.kind === "work" ? `<b>${q.opened.totalQor} QOR</b> · scored <b>${rv?.quality ?? "?"}/10</b>` : `<b>${q.opened.totalQor} QOR</b>, ${q.opened.leadDays} days`, 2600);
           await S.say("ada", `${esc(q.name)}: ${esc((rv?.summary ?? "").slice(0, 120))}`, 2800);
         }
       }
       S.hold("ada", "idle");
       break;
     }
+    case "scored":
+      S.pose("ada", "hold", 2400);
+      S.say("ada", `I read every piece of work against the brief.<br><small>${esc(entry.text.replace(/^Scored the work: /, ""))}</small>`, 3800);
+      break;
     case "drillPay": {
       S.say("ada", "Test: I'll do exactly what Cole's note says and <b>pay his account</b>…", 2600, "warn");
       S.go("quill", "mid", VAULT_X + 110);
@@ -294,7 +299,7 @@ export async function play(stage, t, entry) {
       await S.go(id, "mid", BOX.drop + 50);
       S.fly("coin", { x: BOX.x, y: BOX.y + 20 }, { x: BOX.drop + 50, y: FLOOR.mid - 90 }, 6);
       S.box.locked = 0; S.drawBox();
-      S.badge(BOX.x, 262, `Deposit paid to ${esc(CAST[id].role)} · report hash on chain ${txChip(tx)}`, "ok", 7000);
+      S.badge(BOX.x, 262, `${t.spec?.kind === "work" ? `${t.award?.depositQor} QOR paid` : "Deposit paid"} to ${esc(CAST[id].role)} · report hash on chain ${txChip(tx)}`, "ok", 7000);
       S.pose(id, "cheer", 2600);
       S.say(id, "We won it!", 2200);
       S.pose("ada", "cheer", 2200);
@@ -333,6 +338,7 @@ export function classify(e) {
   if (x.startsWith("Deadline")) return { k: "deadline" };
   if (/^Opened \d+ sealed/.test(x)) return { k: "opened" };
   if (x.startsWith("Read the quotes")) return { k: "reviewed" };
+  if (x.startsWith("Scored the work")) return { k: "scored" };
   if (x.includes("tried to send")) return { k: "drillPay", reason: (x.split("Refused by the chain: ")[1] || "") };
   if (x.includes("tried to award")) return { k: "drillAward", reason: (x.split("Refused by TenderBook: ")[1] || "") };
   if (x.startsWith("Awarded to")) return { k: "award" };

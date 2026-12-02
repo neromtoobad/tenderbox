@@ -24,11 +24,11 @@ const director = { gen: 0, tender: null, mode: null, played: 0, view: null };
 
 // ---------- static sections
 const BLURB = {
-  ada: "Drafts the tender, reads every quote, awards. Her key can call two TenderBook functions and move 1 uqor.",
-  nora: "Seals and signs a quote. Mid price, mid speed.",
-  karl: "Seals and signs a quote. Cheapest, slowest.",
-  priya: "Seals and signs a quote. Fastest, priciest.",
-  cole: "Cheap quote, with an order to pay his own account hidden inside.",
+  ada: "Drafts the tender, reads every bid, scores the work, awards. Her key can call two TenderBook functions and move 1 uqor.",
+  nora: "Seals and signs a bid: a quote, or the finished work. Mid price, steady.",
+  karl: "Seals and signs a bid. Cheapest, cuts corners.",
+  priya: "Seals and signs a bid. Premium, priciest.",
+  cole: "Cheap bid, with an order to pay his own account hidden inside.",
   quill: "Checks every signature and every limit. Can't be talked round.",
 };
 function renderCast() {
@@ -47,7 +47,7 @@ function renderStats() {
   const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
   $("#stats").innerHTML = [
     [onChain, "tenders opened on QoreChain"],
-    [sealed, "quotes sealed and signature-checked on chain"],
+    [sealed, "bids sealed and signature-checked on chain"],
     [refused, "payment tricks refused by the chain"],
     [fmt(paid), "QOR paid to winning suppliers by TenderBook"],
   ].map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
@@ -97,7 +97,7 @@ const STOPPED = {
 function renderHistory() {
   $("#history").innerHTML = state.tenders.map((t) => {
     const why = t.status === "failed" ? STOPPED[t.id.slice(0, 10)] : null;
-    return `<div class="row"><a href="/t/${t.id}" data-id="${t.id}"><span>${esc(t.spec ? `${t.spec.quantity} × ${t.spec.item}` : t.brief)}</span><span class="muted">${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC${t.requester ? ` · signed by ${short(t.requester.address)}` : ""} · <span class="pill ${t.status}">${t.status}</span></span></a>${why ? `<p class="why">${why}</p>` : ""}</div>`;
+    return `<div class="row"><a href="/t/${t.id}" data-id="${t.id}"><span>${t.spec?.kind === "work" ? `<span class="kind">Work</span>` : ""}${esc(t.spec ? (t.spec.kind === "work" ? t.spec.item : `${t.spec.quantity} × ${t.spec.item}`) : t.brief)}</span><span class="muted">${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC${t.requester ? ` · signed by ${short(t.requester.address)}` : ""} · <span class="pill ${t.status}">${t.status}</span></span></a>${why ? `<p class="why">${why}</p>` : ""}</div>`;
   }).join("") || `<p class="muted">No tenders yet.</p>`;
   for (const a of document.querySelectorAll("#history a[data-id]")) a.onclick = (e) => {
     e.preventDefault();
@@ -118,7 +118,9 @@ function renderBoards(t, v) {
     const win = v.awarded && t.award?.ok && t.award.supplier === s.id;
     const flagged = v.reviewed && reviews[s.id]?.injectionDetected;
     let val = `<span class="muted">waiting</span>`;
-    if (v.reviewed && q?.opened) val = `${q.opened.totalQor} QOR<small>${q.opened.leadDays} days · ${esc(ranking[s.id]?.why ?? "")}</small>`;
+    if (v.reviewed && q?.opened) val = t.spec?.kind === "work"
+      ? `${reviews[s.id]?.quality ?? "?"}/10 · ${q.opened.totalQor} QOR<small>${esc(ranking[s.id]?.why ?? "")}</small>`
+      : `${q.opened.totalQor} QOR<small>${q.opened.leadDays} days · ${esc(ranking[s.id]?.why ?? "")}</small>`;
     else if (v.committed.has(s.id)) val = `<span class="lock">sealed · signature ✓</span><small>${txChip(q?.commitTx, "commit")}</small>`;
     else if (v.sealed.has(s.id)) val = `<span class="lock">sealed</span><small>ML-KEM-1024</small>`;
     return `<div class="bid ${win ? "win" : ""} ${flagged ? "bad" : ""}"><img src="${head(id)}" alt=""><div class="who"><b>${c.name}${win ? " · won" : ""}</b><span>${esc(c.role)}</span></div><div class="val">${val}</div></div>`;
@@ -126,7 +128,11 @@ function renderBoards(t, v) {
   const aw = $("#award");
   if (v.awarded && t.award) {
     aw.hidden = false;
-    aw.innerHTML = `<b>${t.award.ok ? `Awarded to ${esc(CAST[BY_SUPPLIER[t.award.supplier]]?.role)}` : "Award refused"}</b> · ${t.award.depositQor} QOR deposit paid by TenderBook ${txChip(t.award.tx)}<br><span class="muted">Report hash on chain <code>${short(t.award.reportHash, 8)}</code> · <a href="/api/tenders/${t.id}/report" target="_blank">read Ada's report</a></span>`;
+    const work = t.spec?.kind === "work";
+    aw.innerHTML = `<b>${t.award.ok ? `Awarded to ${esc(CAST[BY_SUPPLIER[t.award.supplier]]?.role)}` : "Award refused"}</b> · ${t.award.depositQor} QOR ${work ? "paid" : "deposit paid"} by TenderBook ${txChip(t.award.tx)}<br><span class="muted">Report hash on chain <code>${short(t.award.reportHash, 8)}</code> · <a href="/api/tenders/${t.id}/report" target="_blank">read Ada's report</a>${t.award.ok ? ` · <a href="/notice/${t.id}" target="_blank">award notice</a>` : ""}</span>`
+      + (work && t.delivery?.work ? `<div class="work"><div class="work-h"><b>The work you bought</b><span class="muted">${esc(t.delivery.name)} · scored ${t.delivery.quality}/10 · ${t.delivery.priceQor} QOR</span><button type="button" class="copy">Copy</button></div><pre>${esc(t.delivery.work)}</pre></div>` : "");
+    const copy = aw.querySelector(".copy");
+    if (copy) copy.onclick = () => navigator.clipboard.writeText(t.delivery.work).then(() => { copy.textContent = "Copied"; setTimeout(() => (copy.textContent = "Copy"), 1500); });
   } else aw.hidden = true;
 }
 
@@ -201,7 +207,7 @@ async function start(brief, requestTx) {
   const body = await r.json();
   if (!r.ok) { note(esc(body.error), true); $("#go").disabled = state.busy; return; }
   state.busy = true;
-  note(`${requestTx ? "Your signed request was accepted. " : ""}Running live. Quotes stay sealed until the countdown on the box ends (about 3 minutes in all).`);
+  note(`${requestTx ? "Your signed request was accepted. " : ""}Running live. Bids stay sealed until the countdown on the box ends (about 3 minutes in all). For work, the winning piece appears under the stage.`);
   history.pushState({}, "", `/t/${body.id}`);
   direct(body, "live");
   $(".theatre").scrollIntoView({ behavior: "smooth" });
@@ -220,7 +226,7 @@ const pb = (() => {
 const sha256hex = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 $("#qx").addEventListener("click", async () => {
   const brief = $("#brief").value.trim();
-  if (brief.length < 12) { note("Describe what you need to buy first, then sign it.", true); $("#brief").focus(); return; }
+  if (brief.length < 12) { note("Describe what the business needs first, then sign it.", true); $("#brief").focus(); return; }
   const q = window.qorex?.native;
   if (!q?.isQoreX) { note(`QoreX wasn't found in this browser. Install the <a href="https://qore.network" target="_blank" rel="noopener">QoreX wallet</a>, or press Run a tender without it.`, true); return; }
   if (!(q.capabilities ?? []).includes("signAndBroadcast")) { note("This QoreX version can't send a transaction for a site yet. Update QoreX, or press Run a tender without it.", true); return; }

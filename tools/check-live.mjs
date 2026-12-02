@@ -14,7 +14,7 @@ const DESK = "qor1fnx6sep6dyspnl767late9w99m00485f76qlwa";
 const FEE_WALLET = "qor1qzcgrngl6usvus8mx2xnmckl6dhqh0xla258g5";
 const AGENT_PUBKEY = "e0528e701af4b74410009265abeed7925ef2eedc3a20ba794f1e70cf7b1cd9d4";
 const SUPPLIERS = {
-  "Northwind Packaging": "qor1uf26gu8600uqjcx8yy7n6s6vqxhhknpnhpxeer",
+  "Northwind Supply": "qor1uf26gu8600uqjcx8yy7n6s6vqxhhknpnhpxeer",
   Kraftline: "qor1zrapchjf0e5qlknpuwlrk8uphzu4jf84r0t44l",
   "PaperCraft Co-op": "qor13k64cntez4pjc5z55cjxyt0wzd2uq3zzsrl0v0",
   "Crate & Co": "qor1dt8cn8jxuq0v0uj99veeswr3xuxvx9v0yrwml5",

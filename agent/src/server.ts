@@ -76,7 +76,7 @@ app.get("/api/tenders/:id/report", (c) => {
 
 app.post("/api/tenders", async (c) => {
   const { brief, requestTx } = await c.req.json().catch(() => ({}));
-  if (typeof brief !== "string" || brief.trim().length < 12) return j(c, { error: "Describe what you need to buy in one sentence." }, 400);
+  if (typeof brief !== "string" || brief.trim().length < 12) return j(c, { error: "Describe what the business needs: a piece of work or supplies." }, 400);
   if (activeTender()) return j(c, { error: "A tender is running. Watch it, then start yours." }, 409);
   // Optional: the visitor signed the request with their own QoreX wallet (a hybrid ML-DSA-87 tx).
   let requester;
@@ -110,6 +110,7 @@ const page = (name: string, type: string) => (c: any) => {
 app.get("/", page("index.html", "text/html; charset=utf-8"));
 app.get("/proof", page("index.html", "text/html; charset=utf-8"));
 app.get("/t/:id", page("index.html", "text/html; charset=utf-8"));
+app.get("/notice/:id", page("notice.html", "text/html; charset=utf-8"));
 app.get("/app.js", page("app.js", "text/javascript; charset=utf-8"));
 app.get("/style.css", page("style.css", "text/css; charset=utf-8"));
 app.get("/favicon.svg", page("favicon.svg", "image/svg+xml"));

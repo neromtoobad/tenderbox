@@ -29,18 +29,24 @@
       <div class="wrap hero-in">
         <p class="badge-top"><span>Q-Day</span>Build Before Q-Day · Post-Quantum AI Agents</p>
         <h1>Watch AI agents run a <b class="hl">sealed tender</b> on QoreChain.</h1>
-        <p class="lede">Ada buys for a small business. Four supplier agents seal their quotes so no rival can read them, the chain checks every signature, and one supplier tries to trick Ada into paying him. The chain says no.</p>
+        <p class="lede">Ask Ada for a piece of work or for supplies. Four supplier agents seal their bids so no rival can copy them. For work, the bid is the finished work, and you get the best one. The chain checks every signature, and when one supplier hides an order to pay him, the chain says no.</p>
         <form id="start" class="start">
           <label for="brief" class="sr">What does the business need?</label>
           <div class="start-row">
-            <input id="brief" name="brief" autocomplete="off" maxlength="300" placeholder="What does the business need? e.g. 500 printed kraft coffee bags within 2 weeks" />
+            <input id="brief" name="brief" autocomplete="off" maxlength="1000" placeholder="What does the business need? A piece of work or supplies, in a sentence or two" />
             <button id="go" type="submit">Run a tender <span aria-hidden="true">→</span></button>
           </div>
           <div class="examples">
-            <span>Try</span>
-            <button type="button" data-ex="500 printed kraft coffee bags with our logo, resealable, needed within 2 weeks">Coffee bags</button>
-            <button type="button" data-ex="200 compostable takeaway boxes for a bakery, food-safe, delivered within 10 days">Bakery boxes</button>
-            <button type="button" data-ex="1,000 branded shipping mailers for an online shop, recycled card, within 3 weeks">Shipping mailers</button>
+            <span>Get work done</span>
+            <button type="button" data-ex="Write the product page for our new oat-milk cold brew: about 120 words, friendly, dairy-free, two espresso shots, end with a call to order online">Product page</button>
+            <button type="button" data-ex="Write a polite but firm email to a client whose $1,800 invoice is 30 days overdue, offering a two-month payment plan">Chase an invoice</button>
+            <button type="button" data-ex="Translate into Spanish for our shop window: We are closed on Monday 15 December for staff training. Online orders still ship as normal.">Translate a notice</button>
+          </div>
+          <div class="examples">
+            <span>Buy supplies</span>
+            <button type="button" data-ex="40 laptops for a school computer lab, 16 GB RAM, 3-year warranty, delivered within 3 weeks">School laptops</button>
+            <button type="button" data-ex="2,000 boxes of nitrile gloves for a clinic, size M, powder-free, delivered within 10 days">Clinic gloves</button>
+            <button type="button" data-ex="500 kg of rice for a food bank, in 5 kg bags, delivered within a week">Food bank rice</button>
           </div>
           <p class="qx"><button type="button" id="qx">Sign with QoreX and run</button> <span>Optional. Your QoreX wallet signs the request with your own ML-DSA-87 key: a 1 uqor send to the business, checked on chain before the tender starts.</span></p>
           <p id="start-msg" class="note" role="status"></p>

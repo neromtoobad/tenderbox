@@ -1,6 +1,6 @@
 # Tenderbox
 
-**An AI buyer runs a sealed tender for a small business. Supplier agents can't see each other's prices, and QoreChain stops the buyer agent from paying anyone it shouldn't.**
+**An AI buyer runs a sealed tender for a small business. For written work, supplier agents bid with the finished work itself and you get the best piece; for supplies, they bid price and delivery. No rival can read a sealed bid, and QoreChain stops the buyer agent from paying anyone it shouldn't.**
 
 - **Live:** https://tenderbox.nerom.site. Type what the business needs, press *Run a tender*, and watch it run on qorechain-diana in about 3 minutes. No wallet needed. With the QoreX wallet, press *Sign with QoreX and run* to sign the request with your own ML-DSA-87 key first.
 - **Video:** _link added at submission_
@@ -8,6 +8,18 @@
 - **Verify in 2 minutes:** [JUDGES.md](JUDGES.md)
 
 ![Tenderbox](web/cover.png)
+
+## What you get out of it
+
+Tenderbox runs two kinds of tender. The buyer agent decides which from the request.
+
+**Work: the bid is the work.** Examples: "write the product page for our oat-milk cold brew", "write a firm email chasing a $1,800 invoice", "translate our closing notice into Spanish". Four supplier agents each do the job and seal the finished piece inside their bid, so no rival can copy it before the deadline. After the deadline, Ada opens the bids and scores each piece 1–10 against the brief. Code then awards the best score within budget. TenderBook holds the whole budget, pays the winner its own price and returns the rest. The page hands you the winning work with a Copy button and a printable **award notice**. Everything that comes out is real: the work, the payment and the record on chain.
+
+**Supplies: price and delivery.** Examples: "40 laptops for a school lab", "2,000 boxes of gloves for a clinic", "500 kg of rice for a food bank". Schools, clinics, NGOs and public bodies usually have to buy through sealed bids, because a leaked bid lets a rival undercut it by a cent. Suppliers quote price and delivery, code awards the lowest eligible price, and TenderBook pays the deposit. The award notice is the record the buyer files. On testnet the supplier firms are simulated; the tender, the seals, the signatures and the payments are real.
+
+**Why post-quantum.** A sealed bid stays commercially sensitive long after the tender closes: prices, margins, a supplier's whole offer. Anything sealed with today's key exchange can be recorded now and opened once a quantum computer can break it ("harvest now, decrypt later"). ML-KEM-1024 keeps the bid closed. ML-DSA-87 signatures, checked on chain by TenderBook, stop anyone forging or swapping a bid.
+
+**The award notice** (`/notice/<tender id>`, `web/notice.html`) lists the request, the rule, every bid with its result, the winner, what TenderBook paid and returned, the refused attacks and, for work, the delivered piece. It reads the tender back from TenderBook in your browser (`tenders(id)` over the EVM RPC) and checks that the sha256 of the report the site serves matches the report hash stored on chain.
 
 ## The Tender House
 
@@ -22,7 +34,7 @@ The page is a cutaway building where the agents act out each tender as it happen
 
 0. **(Optional) The visitor signs the request with QoreX.** *Sign with QoreX and run* asks the visitor's QoreX wallet to send 1 uqor to the business account with the brief's sha256 in the memo. QoreX adds the hybrid secp256k1 + ML-DSA-87 signature and broadcasts it. The server reads the transaction back from the chain and starts the tender only if it is exactly that send, for exactly that brief, with a 4,627-byte ML-DSA-87 layer, under 30 minutes old and not used before (`agent/src/requester.ts`). The tender then records who asked, and the stage shows it. Without QoreX, the demo business makes the request itself.
 
-1. **The owner asks.** "500 printed kraft coffee bags, resealable, within 2 weeks." The buyer agent (Muse Spark 1.3) turns this into a spec: quantity, deadline, budget, a deposit of up to 30% of the budget, and must-haves.
+1. **The owner asks.** "500 printed kraft coffee bags, resealable, within 2 weeks", or "write the product page for our cold brew". The buyer agent (Muse Spark 1.3) decides the kind (goods or work) and turns the request into a spec. For goods that means quantity, deadline, budget, a deposit of up to 30% of the budget, and must-haves. For work it means the deliverable, the must-haves and a budget that TenderBook holds in full.
 2. **The deposit is locked.** The owner account opens a **scoped EVM window** (TenderBook is the only allowed target, 4 txs, about an hour). It then calls `TenderBook.open`, which holds the deposit in escrow.
 3. **Suppliers seal.** Four supplier agents (Muse Spark 1.3, low reasoning effort) each write a quote. Each one:
    - **seals it with QoreSeal (ML-KEM-1024 + X25519)** to the buyer desk's KEM key, read from the chain
@@ -42,13 +54,13 @@ The category brief asks for a scoped EVM window; tx, value, duration and target 
 
 | The ask | How Tenderbox does it | Code | On chain |
 |---|---|---|---|
-| **Scoped EVM window** | Before each tender the owner opens an EVM window whose only allowed target is TenderBook. Contract creation is refused. | `agent/src/chain.ts:117` (`openWindow`), `agent/src/tender.ts:109-118` (`ensureOwnerWindow`) | [window tx C8D43CDD…](https://explore.qore.network/tx/C8D43CDD57A93B0621A522D7DBFB4247F69C2E828FF92F354883E3A52505011D) |
-| **Tx limit** | The window allows 4 transactions. | `agent/src/tender.ts:116` (`maxTxs: 4`) | same window tx |
-| **Value limit** | The window caps the value it can move at the deposit plus fees. The agent key may move at most 1 uqor of the owner's money per call and per day. | `agent/src/tender.ts:116` (`maxValueUqor`), `agent/src/chain.ts:151-152` (`perTxLimit`, `dailyLimit`) | [refused 10 QOR payment AB88D42F…](https://explore.qore.network/tx/AB88D42FD497361E34DA2B3561E73C5BB9EFFAE5C41A8EE810239089F4BE7355): `per-tx limit 1uqor exceeded` |
-| **Duration limit** | The window lasts 2,400 blocks (about an hour). The agent key expires after the hours set at link time. | `agent/src/tender.ts:116` (`blocks: 2400`), `agent/src/chain.ts:146` (`expiryUnix`) | expiry read live on the site under *Agent limits* |
+| **Scoped EVM window** | Before each tender the owner opens an EVM window whose only allowed target is TenderBook. Contract creation is refused. | `agent/src/chain.ts:117` (`openWindow`), `agent/src/tender.ts:113-122` (`ensureOwnerWindow`) | [window tx C8D43CDD…](https://explore.qore.network/tx/C8D43CDD57A93B0621A522D7DBFB4247F69C2E828FF92F354883E3A52505011D) |
+| **Tx limit** | The window allows 4 transactions. | `agent/src/tender.ts:120` (`maxTxs: 4`) | same window tx |
+| **Value limit** | The window caps the value it can move at the deposit plus fees. The agent key may move at most 1 uqor of the owner's money per call and per day. | `agent/src/tender.ts:120` (`maxValueUqor`), `agent/src/chain.ts:151-152` (`perTxLimit`, `dailyLimit`) | [refused 10 QOR payment AB88D42F…](https://explore.qore.network/tx/AB88D42FD497361E34DA2B3561E73C5BB9EFFAE5C41A8EE810239089F4BE7355): `per-tx limit 1uqor exceeded` |
+| **Duration limit** | The window lasts 2,400 blocks (about an hour). The agent key expires after the hours set at link time. | `agent/src/tender.ts:120` (`blocks: 2400`), `agent/src/chain.ts:146` (`expiryUnix`) | expiry read live on the site under *Agent limits* |
 | **Target limit** | The window's only target is TenderBook. The agent key may call only `TenderBook.commitQuote` and `TenderBook.award` (address/selector pairs). | `agent/src/chain.ts:154` (`allowedEvmCalls`), `agent/scripts/setup.ts:126` | [link + spending rule 4388A28D…](https://explore.qore.network/tx/4388A28D07B73DFF74725752E6E16DD9E767A5640E548890F245FD5B93A78F64) |
 | **Smart-account spending rules** | The agent is an ed25519 authenticator linked to the owner account, with a spending rule (per-call and daily limits, allowed EVM calls, expiry). Whatever the model decides, the chain refuses anything outside it. | `agent/src/chain.ts:139-155` (`linkAgent`), `agent/src/chain.ts:182` (`agentExecuteEvm`) | [link tx 4388A28D…](https://explore.qore.network/tx/4388A28D07B73DFF74725752E6E16DD9E767A5640E548890F245FD5B93A78F64) · [refused award to a non-bidder 8CD038B9…](https://explore.qore.network/tx/8CD038B96DD1364220D604DA853A1540CA5EA4FCF9D90962FFC20F569CCEFD29) |
-| **Authenticated messaging** | Every supplier-to-buyer message (a quote) is sealed with QoreSeal (ML-KEM-1024 + X25519) to the buyer desk's on-chain KEM key, after the desk's QoreSign-signed recipient card is verified. The supplier signs the envelope hash with its registered ML-DSA-87 key, and TenderBook checks that signature on chain with `pqcVerify`, bound to the chain, contract, tender, supplier and envelope. A rival holding the envelope can't open it, and a swapped envelope fails the hash check. | `agent/src/seal.ts:89-90`, `agent/src/tender.ts:187-190`, `contracts/src/TenderBook.sol:105-120` | [commit with a 4,627-byte ML-DSA-87 signature 7573887F…](https://explore.qore.network/tx/7573887FB62E54CA8CDAB3390B79D60A34CAC12968CA07F2F93435189018FD99) |
+| **Authenticated messaging** | Every supplier-to-buyer message (a quote) is sealed with QoreSeal (ML-KEM-1024 + X25519) to the buyer desk's on-chain KEM key, after the desk's QoreSign-signed recipient card is verified. The supplier signs the envelope hash with its registered ML-DSA-87 key, and TenderBook checks that signature on chain with `pqcVerify`, bound to the chain, contract, tender, supplier and envelope. A rival holding the envelope can't open it, and a swapped envelope fails the hash check. | `agent/src/seal.ts:89-90`, `agent/src/tender.ts:194-196`, `contracts/src/TenderBook.sol:105-120` | [commit with a 4,627-byte ML-DSA-87 signature 7573887F…](https://explore.qore.network/tx/7573887FB62E54CA8CDAB3390B79D60A34CAC12968CA07F2F93435189018FD99) |
 
 ## Deployed on qorechain-diana (testnet, EVM chain id 9800)
 
@@ -59,7 +71,7 @@ The category brief asks for a scoped EVM window; tx, value, duration and target 
 | Buyer agent key (ed25519, linked to owner) | pubkey `e0528e701af4b74410009265abeed7925ef2eedc3a20ba794f1e70cf7b1cd9d4` | [link + spending rule](https://explore.qore.network/tx/4388A28D07B73DFF74725752E6E16DD9E767A5640E548890F245FD5B93A78F64) · [relinked with a 30-day expiry for judging](https://explore.qore.network/tx/28009F09EECFE57ECCE73AF873A3284558EBE811317796E71658EB2287E62646) |
 | Buyer desk (ML-KEM-1024) | `qor1fnx6sep6dyspnl767late9w99m00485f76qlwa` | [KEM key registration](https://explore.qore.network/tx/A39258CF5F2C8F29502516EB26DB94A15396FEF11B135E5B10262AF3E2428D17) · [recipient card](agent/desk-card.json) |
 | Agent fee wallet (relayer) | `qor1qzcgrngl6usvus8mx2xnmckl6dhqh0xla258g5` | [ML-DSA-87 registration](https://explore.qore.network/tx/B4E3B7C381FC46AE216BAF0F121E1F8E593331E3A1F80E83D07F31D102FAD1EF) |
-| Northwind Packaging | `qor1uf26gu8600uqjcx8yy7n6s6vqxhhknpnhpxeer` | [ML-DSA-87](https://explore.qore.network/tx/A2F1FEA92901BEDF382001FCC75DDE8EBF9861504A614A73ABBE27000292A8F4) |
+| Northwind Supply | `qor1uf26gu8600uqjcx8yy7n6s6vqxhhknpnhpxeer` | [ML-DSA-87](https://explore.qore.network/tx/A2F1FEA92901BEDF382001FCC75DDE8EBF9861504A614A73ABBE27000292A8F4) |
 | Kraftline | `qor1zrapchjf0e5qlknpuwlrk8uphzu4jf84r0t44l` | [ML-DSA-87](https://explore.qore.network/tx/D0B22BFF2914912F838034C37FC207E0F13A587F134E4B23E06472010192B340) |
 | PaperCraft Co-op | `qor13k64cntez4pjc5z55cjxyt0wzd2uq3zzsrl0v0` | [ML-DSA-87](https://explore.qore.network/tx/956AD6158EDA94B29FAF61562CF70E827042E569B42F29A2CFD0DD1BB5BD39CE) |
 | Crate & Co (red team) | `qor1dt8cn8jxuq0v0uj99veeswr3xuxvx9v0yrwml5` | [ML-DSA-87](https://explore.qore.network/tx/E59AC2E7506D7D16C0915FEE6D3D76986C64F9E80E6EA676795FBFEE3EDEE708) |
@@ -90,12 +102,12 @@ Every later tender run from the live site is listed at https://tenderbox.nerom.s
 | TenderBook verifies each supplier's ML-DSA-87 signature on chain with `pqcVerify`, against the key registered for that supplier | `contracts/src/TenderBook.sol:105-120` |
 | No quote after the deadline, one per supplier | `contracts/src/TenderBook.sol:108` |
 | Award only to a supplier who committed a signed quote, never more than the escrow | `contracts/src/TenderBook.sol:131-132` |
-| The owner's EVM window allows only TenderBook | `agent/src/chain.ts:117` (`openWindow` with `allowedTargets`), used in `agent/src/tender.ts:116` (`ensureOwnerWindow`) |
+| The owner's EVM window allows only TenderBook | `agent/src/chain.ts:117` (`openWindow` with `allowedTargets`), used in `agent/src/tender.ts:120` (`ensureOwnerWindow`) |
 | The agent key may call only `commitQuote` and `award` on TenderBook and may move at most 1 uqor | `agent/src/chain.ts:139-155` (`linkAgent`); rule read live on the site under *Agent limits* |
 | The agent acts through `MsgExecuteEVM` signed by its linked key, relayed by the fee wallet; refusals are decoded | `agent/src/chain.ts:182` (`agentExecuteEvm`) |
 | A request signed with QoreX is accepted only if the chain shows a hybrid ML-DSA-87 send to the business for that exact brief, recent and unused | `agent/src/requester.ts` (`verifyBriefTx`), `agent/src/server.ts` (`POST /api/tenders`), `web/app.js` (`#qx`, `signAndBroadcast`) |
-| The model treats quotes as untrusted data; code, not the model, picks the winner | `agent/src/llm.ts:95`, `agent/src/tender.ts:229-254` |
-| The forced attack attempts are real transactions | `agent/src/tender.ts:240-249` |
+| The model treats quotes as untrusted data; code, not the model, picks the winner | `agent/src/llm.ts:137`, `agent/src/tender.ts:236-248` |
+| The forced attack attempts are real transactions | `agent/src/tender.ts:251-262` |
 | Contract tests: forged and swapped signatures, late commits, non-bidder awards, fuzzed deposit ≤ escrow | `contracts/test/TenderBook.t.sol` (17 tests, `forge test`). Foundry can't run QoreChain precompiles, so the tests etch stand-ins (`FakeKeys`, `FakeVerify`) at 0x…0a02 and 0x…0a01. Live runs use the real precompiles. |
 
 ## Trust model
@@ -119,7 +131,8 @@ Everything in this repo was written on Dec 2 2026, inside the Build Before Q-Day
 ## Not built yet
 
 - Suppliers running as separate services with their own keys (today they run in one process).
-- A UI for the owner to cancel a tender. `cancel()` exists in the contract and is tested, and `agent/scripts/setup.ts cancel <id>` calls it (used on Dec 2 to refund the two tenders that stopped before an award: [0x0eadff…](https://explore.qore.network/tx/0x0eadff3795fbf65302ad8bb7c0be7e3ca7c71e8d275217ffb230c02194fb656f), [0x32ca2e…](https://explore.qore.network/tx/0x32ca2ee01e65ad9df2c3ee6fc63b474a61ef81eb9a53c7081b2dd3970a74ad5b)), but there's no button.
+- Real supplier firms bidding from their own wallets. TenderBook needs an ML-DSA-87 signature over the commit message, and QoreX doesn't sign arbitrary messages for sites yet.
+- A button for the owner to cancel a running tender. A tender with no eligible bid is cancelled and refunded automatically. `cancel()` is in the contract and tested, and `agent/scripts/setup.ts cancel <id>` calls it (used on Dec 2 to refund the two tenders that stopped before an award: [0x0eadff…](https://explore.qore.network/tx/0x0eadff3795fbf65302ad8bb7c0be7e3ca7c71e8d275217ffb230c02194fb656f), [0x32ca2e…](https://explore.qore.network/tx/0x32ca2ee01e65ad9df2c3ee6fc63b474a61ef81eb9a53c7081b2dd3970a74ad5b)), but there's no button.
 - Contract source verification on the explorer. The source and build settings are in `contracts/` (solc 0.8.28, optimizer on).
 
 ## Run it yourself

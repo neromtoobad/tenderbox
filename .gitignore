@@ -9,3 +9,4 @@ contracts/broadcast/*/31337/
 web/dist/
 agent/public/
 .DS_Store
+design/raw/

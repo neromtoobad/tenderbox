@@ -104,6 +104,13 @@ app.get("/app.js", page("app.js", "text/javascript; charset=utf-8"));
 app.get("/style.css", page("style.css", "text/css; charset=utf-8"));
 app.get("/favicon.svg", page("favicon.svg", "image/svg+xml"));
 app.get("/cover.png", page("cover.png", "image/png"));
+app.get("/stage.js", page("stage.js", "text/javascript; charset=utf-8"));
+app.get("/stage.webp", (c) => page("stage.webp", "image/webp")(c));
+app.get("/cast/:file", (c) => {
+  const f = c.req.param("file");
+  if (!/^[a-z]+(-head)?\.webp$/.test(f)) return c.text("not found", 404);
+  return page(`cast/${f}`, "image/webp")(c);
+});
 
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: app.fetch, port });

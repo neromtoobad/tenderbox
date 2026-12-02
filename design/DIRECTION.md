@@ -20,7 +20,10 @@
 
 ## Our own identity: "The Tender House"
 The art is an art-deco building in deep green and brass, so the page borrows from it, not from the references:
-- **Type:** Fraunces (display serif, deco flavour) for headlines, Geist for text, Geist Mono for labels and hashes. Neither reference uses this pairing.
+- **Type:** Federo (a 1920s art-deco sans, one weight) for headlines and the wordmark, IBM Plex Sans for text, IBM Plex Mono for labels and hashes. Swapped from Fraunces + Geist on Dec 2 after the user said they read as AI defaults; no italics.
 - **Colour:** paper `#f5f1e8`, ink `#15201b`, deco green `#1d4d3c`, brass `#c39a45` / brass-soft `#f1e4c2`, sky `#bfdff6`. The seal colour (indigo `#3f3fb0`) is kept for anything sealed or checked on chain, and red for refusals.
-- **Marker:** key words get a brass underline marker, not a lime block.
+- **Key words:** shown in deco green, no highlighter or italic.
 - **Cards:** the cast shows full-body characters standing on a tinted floor, like the booths in the building.
+
+## Navigation
+Links sit inline from 760px up; below that a Menu button opens a drop-down panel with the same links plus Run a tender and GitHub.

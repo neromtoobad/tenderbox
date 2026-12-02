@@ -11,6 +11,7 @@ import { loadDesk } from "./seal.js";
 import { loadKeys } from "./keys.js";
 import { availableModels, BUYER_MODEL, SUPPLIER_MODEL } from "./llm.js";
 import { PERSONAS, ATTACKER } from "./suppliers.js";
+import { verifyBriefTx } from "./requester.js";
 import { runTender, listTenders, getTender, activeTender, bus, TENDER_BOOK, type Tender } from "./tender.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -74,14 +75,22 @@ app.get("/api/tenders/:id/report", (c) => {
 });
 
 app.post("/api/tenders", async (c) => {
-  const { brief } = await c.req.json().catch(() => ({}));
+  const { brief, requestTx } = await c.req.json().catch(() => ({}));
   if (typeof brief !== "string" || brief.trim().length < 12) return j(c, { error: "Describe what you need to buy in one sentence." }, 400);
   if (activeTender()) return j(c, { error: "A tender is running. Watch it, then start yours." }, 409);
-  const today = new Date().toISOString().slice(0, 10);
-  if (listTenders().filter((t) => new Date(t.createdAt).toISOString().slice(0, 10) === today).length >= DAILY_LIMIT) {
-    return j(c, { error: "Today's testnet budget for new tenders is used up. Every past tender stays readable below." }, 429);
+  // Optional: the visitor signed the request with their own QoreX wallet (a hybrid ML-DSA-87 tx).
+  let requester;
+  if (requestTx) {
+    try { requester = await verifyBriefTx(String(requestTx), brief.trim(), owner.cosmos, (tx) => listTenders().some((t) => t.requester?.tx === tx)); }
+    catch (e: any) { return j(c, { error: e.message }, 400); }
   }
-  const t = await runTender(brief.trim());
+  const today = new Date().toISOString().slice(0, 10);
+  const todays = listTenders().filter((t) => new Date(t.createdAt).toISOString().slice(0, 10) === today).length;
+  // Signed requests get their own allowance on top of the anonymous one.
+  if (todays >= (requester ? DAILY_LIMIT * 2 : DAILY_LIMIT)) {
+    return j(c, { error: requester ? "Today's testnet budget for new tenders is used up, signed ones included." : "Today's testnet budget for new tenders is used up. Sign the request with QoreX to use the signed allowance, or read any past tender below." }, 429);
+  }
+  const t = await runTender(brief.trim(), requester);
   return j(c, summary(t), 201);
 });
 

@@ -11,6 +11,7 @@ No wallet and no sign-in needed.
 | Open a commit tx, e.g. [7573887F…](https://explore.qore.network/tx/7573887FB62E54CA8CDAB3390B79D60A34CAC12968CA07F2F93435189018FD99) | A relayed `commitQuote` carrying a 4,627-byte ML-DSA-87 signature, which TenderBook verified on chain with `pqcVerify`. |
 | `curl https://api-testnet.qore.host/qorechain/pqc/v1/kem/qor1fnx6sep6dyspnl767late9w99m00485f76qlwa` | The buyer desk's ML-KEM-1024 public key on chain: the key every quote is sealed to. |
 | `curl -i https://tenderbox.nerom.site/api/tenders/<id>/report` | The evaluation report. Its `x-sha256` header matches the `reportHash` stored by `award` (read it with `TenderBook.tenders(id)`). |
+| With the QoreX wallet on testnet: type a need and press **Sign with QoreX and run** | QoreX asks you to approve a 1 uqor send to the business with the request's fingerprint in the memo. The tender starts only after the server finds that hybrid ML-DSA-87 transaction on chain, and the stage shows "Request signed by qor1…" with its tx. |
 | Type a need into the box and press **Run a tender** | A new tender runs live in about 3 minutes, and every step links to its tx. |
 | `node tools/check-live.mjs` | PASS or FAIL for each claim in the README, checked against the live chain and site (no keys needed). |
 | `cd contracts && forge test` | 17 tests pass: forged and swapped signatures, unregistered or unproven keys, late commits, double commits, non-bidder awards, over-escrow awards, double awards, cancel, and a fuzz test that deposit ≤ escrow. |

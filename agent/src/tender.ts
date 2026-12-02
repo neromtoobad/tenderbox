@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { encodeFunctionData, decodeErrorResult, keccak256, toHex, parseAbi, getAddress, type Hex } from "viem";
 import { randomBytes } from "node:crypto";
 import { pqcSign } from "@qorechain/sdk";
+import type { Requester } from "./requester.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import {
   account, agentKey, agentExecuteEvm, ownerWallet, publicClient, EVM_RPC, openWindow, windowStatus, wei, uqor, EXPLORER_TX, sleep, balanceUqor, send,
@@ -48,7 +49,7 @@ export type LogEntry = { t: number; actor: string; text: string; tx?: string; ok
 export type QuoteRecord = { supplier: string; name: string; address: string; envelopeHash?: Hex; envelope?: string; commitTx?: string; committed: boolean; reason?: string; opened?: Quote; hashMatches?: boolean; rivalOpenAttempt?: string };
 export type Drill = { what: string; asked: string; tx?: string; refused: boolean; reason?: string };
 export type Tender = {
-  id: Hex; brief: string; createdAt: number; status: "drafting" | "open" | "evaluating" | "awarded" | "failed";
+  id: Hex; brief: string; requester?: Requester; createdAt: number; status: "drafting" | "open" | "evaluating" | "awarded" | "failed";
   spec?: Spec; specHash?: Hex; deadline?: number; escrowQor?: number; openTx?: string;
   quotes: QuoteRecord[]; reviews?: Review[]; memo?: string; ranking?: { supplier: string; eligible: boolean; why: string; totalQor: number; leadDays: number }[];
   drills: Drill[]; award?: { supplier: string; address: string; depositQor: number; tx?: string; ok: boolean; reason?: string; reportHash: Hex };
@@ -128,11 +129,12 @@ async function chainTime(): Promise<number> {
 
 const GAS_FLOOR_QOR = 3, GAS_TOPUP_QOR = 6;
 
-export async function runTender(brief: string): Promise<Tender> {
+export async function runTender(brief: string, requester?: Requester): Promise<Tender> {
   const id = keccak256(toHex(`tenderbox:${Date.now()}:${randomBytes(16).toString("hex")}`));
-  const t: Tender = { id, brief: brief.slice(0, 400), createdAt: Date.now(), status: "drafting", quotes: [], drills: [], log: [] };
+  const t: Tender = { id, brief: brief.slice(0, 400), ...(requester ? { requester } : {}), createdAt: Date.now(), status: "drafting", quotes: [], drills: [], log: [] };
   tenders.set(id, t);
   log(t, "owner", `New request: "${t.brief}"`);
+  if (requester) log(t, "owner", `Signed by ${requester.address} from their QoreX wallet: a hybrid transaction with a ${requester.mldsaSignatureBytes}-byte ML-DSA-87 signature, checked on chain before the tender starts.`, { tx: requester.tx, ok: true });
   run(t).catch((e) => { t.status = "failed"; t.error = String(e?.message ?? e).slice(0, 500); log(t, "system", `Stopped: ${t.error}`, { ok: false }); });
   return t;
 }

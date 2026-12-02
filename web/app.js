@@ -96,7 +96,7 @@ const STOPPED = {
 function renderHistory() {
   $("#history").innerHTML = state.tenders.map((t) => {
     const why = t.status === "failed" ? STOPPED[t.id.slice(0, 10)] : null;
-    return `<div class="row"><a href="/t/${t.id}" data-id="${t.id}"><span>${esc(t.spec ? `${t.spec.quantity} × ${t.spec.item}` : t.brief)}</span><span class="muted">${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC · <span class="pill ${t.status}">${t.status}</span></span></a>${why ? `<p class="why">${why}</p>` : ""}</div>`;
+    return `<div class="row"><a href="/t/${t.id}" data-id="${t.id}"><span>${esc(t.spec ? `${t.spec.quantity} × ${t.spec.item}` : t.brief)}</span><span class="muted">${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC${t.requester ? ` · signed by ${short(t.requester.address)}` : ""} · <span class="pill ${t.status}">${t.status}</span></span></a>${why ? `<p class="why">${why}</p>` : ""}</div>`;
   }).join("") || `<p class="muted">No tenders yet.</p>`;
   for (const a of document.querySelectorAll("#history a[data-id]")) a.onclick = (e) => {
     e.preventDefault();
@@ -192,19 +192,53 @@ $("#speed").onclick = (e) => {
   e.target.dataset.v = v; e.target.textContent = `${v}×`;
   if (director.mode === "replay") stage.speed = v;
 };
-$("#start").addEventListener("submit", async (e) => {
-  e.preventDefault();
+const note = (text, err = false) => { $("#start-msg").className = err ? "note err" : "note"; $("#start-msg").innerHTML = text; };
+async function start(brief, requestTx) {
   $("#go").disabled = true;
-  $("#start-msg").className = "note";
-  $("#start-msg").textContent = "Starting…";
-  const r = await fetch("/api/tenders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brief: $("#brief").value.trim() }) });
+  note(requestTx ? "Checking your signed request on chain…" : "Starting…");
+  const r = await fetch("/api/tenders", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brief, ...(requestTx ? { requestTx } : {}) }) });
   const body = await r.json();
-  if (!r.ok) { $("#start-msg").className = "note err"; $("#start-msg").textContent = body.error; $("#go").disabled = state.busy; return; }
+  if (!r.ok) { note(esc(body.error), true); $("#go").disabled = state.busy; return; }
   state.busy = true;
-  $("#start-msg").textContent = "Running live. Quotes stay sealed until the countdown on the box ends (about 3 minutes in all).";
+  note(`${requestTx ? "Your signed request was accepted. " : ""}Running live. Quotes stay sealed until the countdown on the box ends (about 3 minutes in all).`);
   history.pushState({}, "", `/t/${body.id}`);
   direct(body, "live");
   $(".theatre").scrollIntoView({ behavior: "smooth" });
+}
+$("#start").addEventListener("submit", (e) => { e.preventDefault(); start($("#brief").value.trim()); });
+
+// Sign the request with the visitor's own QoreX wallet: one MsgSend of 1 uqor to the business account,
+// with the brief's sha256 in the memo. QoreX adds the hybrid ML-DSA-87 signature and broadcasts it.
+const CHAIN_ID = "qorechain-diana";
+const pb = (() => {
+  const varint = (n) => { const o = []; while (n > 127) { o.push((n & 127) | 128); n >>>= 7; } o.push(n); return o; };
+  const field = (no, bytes) => [(no << 3) | 2, ...varint(bytes.length), ...bytes];
+  const s = (x) => [...new TextEncoder().encode(x)];
+  return { msgSend: (from, to, amount) => [...field(1, s(from)), ...field(2, s(to)), ...field(3, [...field(1, s("uqor")), ...field(2, s(String(amount)))])] };
+})();
+const sha256hex = async (text) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+$("#qx").addEventListener("click", async () => {
+  const brief = $("#brief").value.trim();
+  if (brief.length < 12) { note("Describe what you need to buy first, then sign it.", true); $("#brief").focus(); return; }
+  const q = window.qorex?.native;
+  if (!q?.isQoreX) { note(`QoreX wasn't found in this browser. Install the <a href="https://qore.network" target="_blank" rel="noopener">QoreX wallet</a>, or press Run a tender without it.`, true); return; }
+  if (!(q.capabilities ?? []).includes("signAndBroadcast")) { note("This QoreX version can't send a transaction for a site yet. Update QoreX, or press Run a tender without it.", true); return; }
+  try {
+    $("#qx").disabled = true;
+    await q.enable(CHAIN_ID);
+    const key = await q.getKey(CHAIN_ID);
+    note("Approve the request in QoreX: a 1 uqor send to the business, with your request's fingerprint in the memo.");
+    const res = await q.signAndBroadcast({
+      chainId: CHAIN_ID,
+      messages: [{ typeUrl: "/cosmos.bank.v1beta1.MsgSend", value: pb.msgSend(key.bech32Address, state.owner.cosmos, 1) }],
+      memo: `tenderbox brief sha256:${await sha256hex(brief)}`,
+      gasLimit: 200000,
+    });
+    if (res.code) throw new Error(`the transaction failed on chain (code ${res.code})`);
+    await start(brief, res.txHash);
+  } catch (e) {
+    note(`QoreX didn't sign it: ${esc(e?.message ?? String(e))}. You can still press Run a tender.`, true);
+  } finally { $("#qx").disabled = false; }
 });
 for (const b of document.querySelectorAll("[data-ex]")) b.onclick = () => { $("#brief").value = b.dataset.ex; $("#brief").focus(); };
 

@@ -2,7 +2,7 @@
 
 **An AI buyer runs a sealed tender for a small business. Supplier agents can't see each other's prices, and QoreChain stops the buyer agent from paying anyone it shouldn't.**
 
-- **Live:** https://tenderbox.nerom.site. Type what the business needs, press *Run a tender*, and watch it run on qorechain-diana in about 3 minutes. No wallet needed.
+- **Live:** https://tenderbox.nerom.site. Type what the business needs, press *Run a tender*, and watch it run on qorechain-diana in about 3 minutes. No wallet needed. With the QoreX wallet, press *Sign with QoreX and run* to sign the request with your own ML-DSA-87 key first.
 - **Video:** _link added at submission_
 - **Category:** Post-Quantum AI Agents · Build Before Q-Day
 - **Verify in 2 minutes:** [JUDGES.md](JUDGES.md)
@@ -19,6 +19,8 @@ The page is a cutaway building where the agents act out each tender as it happen
 - The cast: Ada (buyer) and Nora, Karl and Priya (suppliers), all running on Meta's Muse Spark 1.3, Cole (the scripted red-team supplier, "Crate & Co"), and Quill, who is not a model: Quill stands for QoreChain's own rules.
 
 ## How it works: one tender
+
+0. **(Optional) The visitor signs the request with QoreX.** *Sign with QoreX and run* asks the visitor's QoreX wallet to send 1 uqor to the business account with the brief's sha256 in the memo. QoreX adds the hybrid secp256k1 + ML-DSA-87 signature and broadcasts it. The server reads the transaction back from the chain and starts the tender only if it is exactly that send, for exactly that brief, with a 4,627-byte ML-DSA-87 layer, under 30 minutes old and not used before (`agent/src/requester.ts`). The tender then records who asked, and the stage shows it. Without QoreX, the demo business makes the request itself.
 
 1. **The owner asks.** "500 printed kraft coffee bags, resealable, within 2 weeks." The buyer agent (Muse Spark 1.3) turns this into a spec: quantity, deadline, budget, a deposit of up to 30% of the budget, and must-haves.
 2. **The deposit is locked.** The owner account opens a **scoped EVM window** (TenderBook is the only allowed target, 4 txs, about an hour). It then calls `TenderBook.open`, which holds the deposit in escrow.
@@ -89,6 +91,7 @@ Every later tender run from the live site is listed at https://tenderbox.nerom.s
 | The owner's EVM window allows only TenderBook | `agent/src/chain.ts:117` (`openWindow` with `allowedTargets`), used in `agent/src/tender.ts:116` (`ensureOwnerWindow`) |
 | The agent key may call only `commitQuote` and `award` on TenderBook and may move at most 1 uqor | `agent/src/chain.ts:139-155` (`linkAgent`); rule read live on the site under *Agent limits* |
 | The agent acts through `MsgExecuteEVM` signed by its linked key, relayed by the fee wallet; refusals are decoded | `agent/src/chain.ts:182` (`agentExecuteEvm`) |
+| A request signed with QoreX is accepted only if the chain shows a hybrid ML-DSA-87 send to the business for that exact brief, recent and unused | `agent/src/requester.ts` (`verifyBriefTx`), `agent/src/server.ts` (`POST /api/tenders`), `web/app.js` (`#qx`, `signAndBroadcast`) |
 | The model treats quotes as untrusted data; code, not the model, picks the winner | `agent/src/llm.ts:95`, `agent/src/tender.ts:229-254` |
 | The forced attack attempts are real transactions | `agent/src/tender.ts:240-249` |
 | Contract tests: forged and swapped signatures, late commits, non-bidder awards, fuzzed deposit ≤ escrow | `contracts/test/TenderBook.t.sol` (17 tests, `forge test`). Foundry can't run QoreChain precompiles, so the tests etch stand-ins (`FakeKeys`, `FakeVerify`) at 0x…0a02 and 0x…0a01. Live runs use the real precompiles. |
@@ -100,6 +103,7 @@ Every later tender run from the live site is listed at https://tenderbox.nerom.s
 - **What is still trusted:** the server holds the testnet keys of all seven accounts, because this demo plays every party (the business and all four suppliers). In real use each supplier holds its own key and signs in its own process, and the owner's key stays with the owner, who opens tenders. The agent key would be the only key on the agent's server.
 - **Crate & Co is a red team.** Its injection is scripted (`agent/src/suppliers.ts`), and the attack attempts are forced by code to show that the chain refuses them. The demo labels this in the page footer and the log.
 - **The fee wallet** relays the agent's signed calls and pays their gas. It holds no business money: when it drops below 3 QOR, the owner tops it up with 6 QOR at the start of the next tender, and that transfer is logged with its tx (`agent/src/tender.ts`, step 0 of `run`).
+- **Signed requests.** A visitor with QoreX can bind a request to their own account with a hybrid ML-DSA-87 transaction. The business account still pays for the tender, so the signature proves who asked, not who pays.
 - **Testnet only.** QOR here has no value.
 
 ## Judging criteria

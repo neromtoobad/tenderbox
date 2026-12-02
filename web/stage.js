@@ -169,6 +169,10 @@ export async function play(stage, t, entry) {
       S.say("ada", `<i>“${esc(t.brief)}”</i><br>On it. I'll run a sealed tender.`, 3200);
       S.pose("ada", "hold", 2600);
       break;
+    case "signed":
+      S.say("quill", `Request signed by <b>${esc((kind.who || "").slice(0, 10))}…</b> with their own <b>ML-DSA-87</b> key. Checked. ${txChip(tx)}`, 3400, "chain");
+      S.pose("quill", "hold", 1400);
+      break;
     case "topup":
       S.say("ada", `The business topped up my fee wallet. It pays relay fees only. ${txChip(tx)}`, 3000);
       break;
@@ -312,6 +316,7 @@ export async function play(stage, t, entry) {
 export function classify(e) {
   const a = e.actor, x = e.text;
   if (a === "owner" && x.startsWith("New request")) return { k: "request" };
+  if (a === "owner" && x.startsWith("Signed by")) return { k: "signed", who: (x.match(/Signed by (qor1\w+)/) || [])[1] };
   if (x.startsWith("Topped up")) return { k: "topup" };
   if (x.startsWith("Drafted")) return { k: "spec" };
   if (x.startsWith("Opened a scoped")) return { k: "window" };

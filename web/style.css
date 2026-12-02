@@ -79,6 +79,11 @@ h1 { font: 400 clamp(40px, 6.4vw, 80px)/1.06 var(--serif); letter-spacing: -.01e
 .examples span { font: 12px var(--mono); color: var(--faint); margin-right: 2px; }
 .examples button { border: 1px solid rgba(21,32,27,.1); background: rgba(255,255,255,.65); border-radius: 999px; padding: 5px 13px; font-size: 13px; color: var(--ink); transition: background .15s; }
 .examples button:hover { background: #fff; }
+.qx { margin: 14px auto 0; max-width: 560px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.qx button { border: 1px solid var(--seal); color: var(--seal); background: rgba(255,255,255,.7); border-radius: 8px; padding: 5px 12px; font-size: 13px; font-weight: 500; margin-right: 4px; transition: background-color .15s; }
+.qx button:hover { background: var(--seal-soft); }
+.qx button:disabled { opacity: .5; }
+.note a { color: inherit; }
 .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; min-height: 1.2em; }
 .note.err { color: var(--red); }
 

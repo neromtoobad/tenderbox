@@ -34,6 +34,20 @@ The page is a cutaway building where the agents act out each tender as it happen
    - Awarding the tender to that address: refused by TenderBook (`NotABidder`).
 7. **The award.** The agent calls `TenderBook.award`. The contract pays the deposit to the winner, refunds the rest of the escrow to the owner, and stores the sha256 of the evaluation report. That report is served at `/api/tenders/<id>/report`.
 
+## What the AI Agents category asks for, and where it is
+
+The category brief asks for a scoped EVM window; tx, value, duration and target limits; smart-account spending rules; and authenticated messaging. Each one, with the code and a transaction:
+
+| The ask | How Tenderbox does it | Code | On chain |
+|---|---|---|---|
+| **Scoped EVM window** | Before each tender the owner opens an EVM window whose only allowed target is TenderBook. Contract creation is refused. | `agent/src/chain.ts:117` (`openWindow`), `agent/src/tender.ts:109-118` (`ensureOwnerWindow`) | [window tx C8D43CDD…](https://explore.qore.network/tx/C8D43CDD57A93B0621A522D7DBFB4247F69C2E828FF92F354883E3A52505011D) |
+| **Tx limit** | The window allows 4 transactions. | `agent/src/tender.ts:116` (`maxTxs: 4`) | same window tx |
+| **Value limit** | The window caps the value it can move at the deposit plus fees. The agent key may move at most 1 uqor of the owner's money per call and per day. | `agent/src/tender.ts:116` (`maxValueUqor`), `agent/src/chain.ts:151-152` (`perTxLimit`, `dailyLimit`) | [refused 10 QOR payment AB88D42F…](https://explore.qore.network/tx/AB88D42FD497361E34DA2B3561E73C5BB9EFFAE5C41A8EE810239089F4BE7355): `per-tx limit 1uqor exceeded` |
+| **Duration limit** | The window lasts 2,400 blocks (about an hour). The agent key expires after the hours set at link time. | `agent/src/tender.ts:116` (`blocks: 2400`), `agent/src/chain.ts:146` (`expiryUnix`) | expiry read live on the site under *Agent limits* |
+| **Target limit** | The window's only target is TenderBook. The agent key may call only `TenderBook.commitQuote` and `TenderBook.award` (address/selector pairs). | `agent/src/chain.ts:154` (`allowedEvmCalls`), `agent/scripts/setup.ts:126` | [link + spending rule 4388A28D…](https://explore.qore.network/tx/4388A28D07B73DFF74725752E6E16DD9E767A5640E548890F245FD5B93A78F64) |
+| **Smart-account spending rules** | The agent is an ed25519 authenticator linked to the owner account, with a spending rule (per-call and daily limits, allowed EVM calls, expiry). Whatever the model decides, the chain refuses anything outside it. | `agent/src/chain.ts:139-155` (`linkAgent`), `agent/src/chain.ts:182` (`agentExecuteEvm`) | [link tx 4388A28D…](https://explore.qore.network/tx/4388A28D07B73DFF74725752E6E16DD9E767A5640E548890F245FD5B93A78F64) · [refused award to a non-bidder 8CD038B9…](https://explore.qore.network/tx/8CD038B96DD1364220D604DA853A1540CA5EA4FCF9D90962FFC20F569CCEFD29) |
+| **Authenticated messaging** | Every supplier-to-buyer message (a quote) is sealed with QoreSeal (ML-KEM-1024 + X25519) to the buyer desk's on-chain KEM key, after the desk's QoreSign-signed recipient card is verified. The supplier signs the envelope hash with its registered ML-DSA-87 key, and TenderBook checks that signature on chain with `pqcVerify`, bound to the chain, contract, tender, supplier and envelope. A rival holding the envelope can't open it, and a swapped envelope fails the hash check. | `agent/src/seal.ts:89-90`, `agent/src/tender.ts:187-190`, `contracts/src/TenderBook.sol:105-120` | [commit with a 4,627-byte ML-DSA-87 signature 7573887F…](https://explore.qore.network/tx/7573887FB62E54CA8CDAB3390B79D60A34CAC12968CA07F2F93435189018FD99) |
+
 ## Deployed on qorechain-diana (testnet, EVM chain id 9800)
 
 | What | Address | Proof |
@@ -72,11 +86,11 @@ Every later tender run from the live site is listed at https://tenderbox.nerom.s
 | TenderBook verifies each supplier's ML-DSA-87 signature on chain with `pqcVerify`, against the key registered for that supplier | `contracts/src/TenderBook.sol:105-120` |
 | No quote after the deadline, one per supplier | `contracts/src/TenderBook.sol:108` |
 | Award only to a supplier who committed a signed quote, never more than the escrow | `contracts/src/TenderBook.sol:131-132` |
-| The owner's EVM window allows only TenderBook | `agent/src/chain.ts:117` (`openWindow` with `allowedTargets`), used in `agent/src/tender.ts` (`ensureOwnerWindow`) |
+| The owner's EVM window allows only TenderBook | `agent/src/chain.ts:117` (`openWindow` with `allowedTargets`), used in `agent/src/tender.ts:116` (`ensureOwnerWindow`) |
 | The agent key may call only `commitQuote` and `award` on TenderBook and may move at most 1 uqor | `agent/src/chain.ts:139-155` (`linkAgent`); rule read live on the site under *Agent limits* |
 | The agent acts through `MsgExecuteEVM` signed by its linked key, relayed by the fee wallet; refusals are decoded | `agent/src/chain.ts:182` (`agentExecuteEvm`) |
-| The model treats quotes as untrusted data; code, not the model, picks the winner | `agent/src/llm.ts:72`, `agent/src/tender.ts:220` |
-| The forced attack attempts are real transactions | `agent/src/tender.ts:227-234` |
+| The model treats quotes as untrusted data; code, not the model, picks the winner | `agent/src/llm.ts:95`, `agent/src/tender.ts:229-254` |
+| The forced attack attempts are real transactions | `agent/src/tender.ts:240-249` |
 | Contract tests: forged and swapped signatures, late commits, non-bidder awards, fuzzed deposit ≤ escrow | `contracts/test/TenderBook.t.sol` (17 tests, `forge test`). Foundry can't run QoreChain precompiles, so the tests etch stand-ins (`FakeKeys`, `FakeVerify`) at 0x…0a02 and 0x…0a01. Live runs use the real precompiles. |
 
 ## Trust model

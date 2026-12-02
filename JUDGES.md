@@ -12,6 +12,7 @@ No wallet and no sign-in needed.
 | `curl https://api-testnet.qore.host/qorechain/pqc/v1/kem/qor1fnx6sep6dyspnl767late9w99m00485f76qlwa` | The buyer desk's ML-KEM-1024 public key on chain: the key every quote is sealed to. |
 | `curl -i https://tenderbox.nerom.site/api/tenders/<id>/report` | The evaluation report. Its `x-sha256` header matches the `reportHash` stored by `award` (read it with `TenderBook.tenders(id)`). |
 | Type a need into the box and press **Run a tender** | A new tender runs live in about 3 minutes, and every step links to its tx. |
+| `node tools/check-live.mjs` | PASS or FAIL for each claim in the README, checked against the live chain and site (no keys needed). |
 | `cd contracts && forge test` | 17 tests pass: forged and swapped signatures, unregistered or unproven keys, late commits, double commits, non-bidder awards, over-escrow awards, double awards, cancel, and a fuzz test that deposit ≤ escrow. |
 
 ## Rubric map
@@ -19,6 +20,7 @@ No wallet and no sign-in needed.
 | Criterion (weight) | Where to look |
 |---|---|
 | Works as described (25%) | Live site and the awarded tenders under *Every tender*. Each step has a tx link. |
+| AI Agents category asks | One row per ask (scoped EVM window; tx, value, duration and target limits; spending rules; authenticated messaging) with code and tx in [README → What the AI Agents category asks for](README.md#what-the-ai-agents-category-asks-for-and-where-it-is). |
 | QoreChain tech usage (25%) | These parts are used, in [README → Built with](README.md#built-with): <br>• hybrid ML-DSA-87 txs <br>• ML-DSA key registration <br>• ML-KEM-1024 key registration <br>• QoreSeal envelopes and recipient cards <br>• `pqcVerify` and `pqcKeyStatus` precompiles <br>• scoped EVM window <br>• linked authenticator with a spending rule and allowed EVM calls <br>• `MsgExecuteEVM` through a relayer |
 | PQ correctness and security (20%) | Signature domain-separated by chain id, contract address, tender id, supplier and envelope hash (`TenderBook.quoteMessage`). Key must be registered and proven. 17 tests. See the trust model in the README. |
 | Originality (15%) | Of the 69 projects in the AI Agents category on Dec 2, none runs a competitive sealed process between agents. Most are bill-payers or spending leashes. |

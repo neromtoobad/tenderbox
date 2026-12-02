@@ -169,6 +169,9 @@ export async function play(stage, t, entry) {
       S.say("ada", `<i>“${esc(t.brief)}”</i><br>On it. I'll run a sealed tender.`, 3200);
       S.pose("ada", "hold", 2600);
       break;
+    case "topup":
+      S.say("ada", `The business topped up my fee wallet. It pays relay fees only. ${txChip(tx)}`, 3000);
+      break;
     case "spec": {
       const s = t.spec;
       if (s) S.say("ada", `<b>${s.quantity} × ${esc(s.item)}</b><br>Within ${s.needByDays} days · budget ${s.budgetQor} QOR · deposit ${s.depositQor} QOR`, 4200);
@@ -309,6 +312,7 @@ export async function play(stage, t, entry) {
 export function classify(e) {
   const a = e.actor, x = e.text;
   if (a === "owner" && x.startsWith("New request")) return { k: "request" };
+  if (x.startsWith("Topped up")) return { k: "topup" };
   if (x.startsWith("Drafted")) return { k: "spec" };
   if (x.startsWith("Opened a scoped")) return { k: "window" };
   if (x.startsWith("Opened the tender")) return { k: "open" };

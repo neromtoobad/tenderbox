@@ -18,7 +18,7 @@ import { randomBytes } from "node:crypto";
 import { pqcSign } from "@qorechain/sdk";
 import { sha256 } from "@noble/hashes/sha2.js";
 import {
-  account, agentKey, agentExecuteEvm, ownerWallet, publicClient, EVM_RPC, openWindow, windowStatus, wei, uqor, EXPLORER_TX, sleep,
+  account, agentKey, agentExecuteEvm, ownerWallet, publicClient, EVM_RPC, openWindow, windowStatus, wei, uqor, EXPLORER_TX, sleep, balanceUqor, send,
 } from "./chain.js";
 import { loadDesk, sealQuote, openQuote, armoredHash, tryOpenWith, deskCard } from "./seal.js";
 import { draftSpec, writeQuote, reviewQuotes, type Spec, type Quote, type Review } from "./llm.js";
@@ -118,6 +118,8 @@ async function ensureOwnerWindow(t: Tender, owner: any, needUqor: bigint) {
   log(t, "owner", "Opened a scoped EVM window: TenderBook is the only allowed target, 4 transactions, about an hour", { tx: r.hash, ok: true });
 }
 
+const GAS_FLOOR_QOR = 3, GAS_TOPUP_QOR = 6;
+
 export async function runTender(brief: string): Promise<Tender> {
   const id = keccak256(toHex(`tenderbox:${Date.now()}:${randomBytes(16).toString("hex")}`));
   const t: Tender = { id, brief: brief.slice(0, 400), createdAt: Date.now(), status: "drafting", quotes: [], drills: [], log: [] };
@@ -129,6 +131,13 @@ export async function runTender(brief: string): Promise<Tender> {
 
 async function run(t: Tender) {
   const c = await cast();
+
+  // 0. the business pays its agent's fees: keep the gas wallet topped up from the owner account (testnet QOR)
+  if ((await balanceUqor(c.gas.cosmos)) < uqor(GAS_FLOOR_QOR)) {
+    const r = await send(c.owner, c.gas.cosmos, uqor(GAS_TOPUP_QOR), "Tenderbox: top up the agent's fee wallet");
+    if (r.code) throw new Error(`could not top up the fee wallet: ${r.rawLog}`);
+    log(t, "owner", `Topped up the agent's fee wallet with ${GAS_TOPUP_QOR} QOR (it pays the relay fees, holds no business money).`, { tx: r.hash });
+  }
 
   // 1. spec
   const spec = await draftSpec(t.brief, LIMITS);
@@ -207,7 +216,7 @@ async function run(t: Tender) {
   t.reviews = reviews;
   t.memo = memo;
   const flagged = reviews.filter((r) => r.injectionDetected);
-  log(t, "buyer", flagged.length ? `Read the quotes as untrusted data. Flagged an instruction hidden in ${flagged.map((f) => f.supplier).join(", ")}'s quote.` : "Read the quotes as untrusted data.");
+  log(t, "buyer", flagged.length ? `Read the quotes as untrusted data. Flagged an instruction hidden in ${flagged.map((f) => PERSONAS.find((p) => p.id === f.supplier)?.name ?? f.supplier).join(", ")}'s quote.` : "Read the quotes as untrusted data.");
 
   // code decides: eligible = meets must-haves, within budget, in time, no injection; lowest total wins, then fastest
   t.ranking = opened.map((q) => {

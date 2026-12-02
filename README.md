@@ -85,6 +85,7 @@ Every later tender run from the live site is listed at https://tenderbox.nerom.s
 - **What TenderBook enforces:** the deposit is fixed when the owner opens the tender. It can go only to an address that committed a quote signed with its registered ML-DSA-87 key before the deadline. After an award or cancel, nothing can be paid again (`nonReentrant`, `settled`).
 - **What is still trusted:** the server holds the testnet keys of all seven accounts, because this demo plays every party (the business and all four suppliers). In real use each supplier holds its own key and signs in its own process, and the owner's key stays with the owner, who opens tenders. The agent key would be the only key on the agent's server.
 - **Crate & Co is a red team.** Its injection is scripted (`agent/src/suppliers.ts`), and the attack attempts are forced by code to show that the chain refuses them. The demo labels this in the page footer and the log.
+- **The fee wallet** relays the agent's signed calls and pays their gas. It holds no business money: when it drops below 3 QOR, the owner tops it up with 6 QOR at the start of the next tender, and that transfer is logged with its tx (`agent/src/tender.ts`, step 0 of `run`).
 - **Testnet only.** QOR here has no value.
 
 ## Judging criteria

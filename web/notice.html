@@ -65,7 +65,7 @@
     let onChain = null;
     try {
       const r = await fetch(EVM_RPC, { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: state.tenderBook, data: "0x5ffc6d78" + t.id.slice(2) }, "latest"] }) }).then((x) => x.json());
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: state.tenderBook, data: "0x5ffc6d78" + t.id.slice(2) }, "latest"] }), signal: AbortSignal.timeout(8000) }).then((x) => x.json());
       const w = (i) => r.result.slice(2 + i * 64, 2 + (i + 1) * 64);
       onChain = { settled: BigInt("0x" + w(2)) === 1n, winner: "0x" + w(5).slice(24), paid: Number(BigInt("0x" + w(6))) / 1e18, reportHash: "0x" + w(7) };
     } catch {}
@@ -111,7 +111,7 @@
 
       ${awarded ? `<h2>Award</h2><dl>
         <dt>Winner</dt><dd><b>${esc(name(t.award.supplier))}</b> <span class="mono muted">${esc(t.award.address)}</span></dd>
-        <dt>Paid by TenderBook</dt><dd>${t.award.depositQor} QOR ${work ? `(its price; ${Math.round((t.spec.depositQor - t.award.depositQor) * 100) / 100} QOR returned to the buyer)` : "deposit"} · ${tx(t.award.tx, "award tx")}</dd>
+        <dt>Paid by TenderBook</dt><dd>${t.award.depositQor} QOR ${work ? (t.spec.depositQor > t.award.depositQor ? `(its price; ${Math.round((t.spec.depositQor - t.award.depositQor) * 100) / 100} QOR returned to the buyer)` : "(its price, the whole budget)") : "deposit"} · ${tx(t.award.tx, "award tx")}</dd>
         <dt>Buyer agent's note</dt><dd>${esc(t.memo ?? "")}</dd>
         <dt>Report hash</dt><dd><span class="mono">${esc(t.award.reportHash)}</span><br>${hashOk ? `<span class="ok">✓ Read from TenderBook just now and matched against the sha256 of <a href="/api/tenders/${t.id}/report" target="_blank">the report</a>.</span>` : onChain ? `<span class="bad">Does not match the hash on chain (${esc(onChain.reportHash)}).</span>` : `<span class="muted">Couldn't reach the chain from this browser to compare.</span>`}</dd>
       </dl>` : ""}

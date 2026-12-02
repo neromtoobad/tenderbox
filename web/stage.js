@@ -89,7 +89,13 @@ export class Stage {
   }
 
   // ---- actions (each returns a promise; per-actor queues keep one actor's steps in order)
-  do(id, fn) { const a = this.actors[id]; a.busy++; a.queue = a.queue.then(() => fn(a)).catch(() => {}).finally(() => a.busy--); return a.queue; }
+  // each reset starts a new epoch: work queued before it neither runs nor touches the busy count afterwards
+  do(id, fn) {
+    const a = this.actors[id], ep = this.epoch;
+    a.busy++;
+    a.queue = a.queue.then(() => (ep === this.epoch ? fn(a) : null)).catch(() => {}).finally(() => { if (ep === this.epoch) a.busy--; });
+    return a.queue;
+  }
   moveAxis(a, axis, to) { return new Promise((done) => { a.move = { axis, to, done }; }); }
   async walkTo(a, x) { a.frame = "idle"; await this.moveAxis(a, "x", x); }
   async goTo(a, floor, x) {
@@ -113,7 +119,7 @@ export class Stage {
       a.bubble.hidden = true;
     });
   }
-  idle() { return Object.values(this.actors).every((a) => a.busy === 0 && !a.move); }
+  idle() { return Object.values(this.actors).every((a) => a.busy <= 0 && !a.move); }
   async settle() { while (!this.idle()) await sleep(120); }
 
   // ---- effects
@@ -139,6 +145,7 @@ export class Stage {
     this.boxEl.innerHTML = `${b.locked ? `<b>${b.locked} QOR</b> locked` : "Empty"}${b.sealed ? ` · <b>${b.sealed}</b> sealed` : ""}${b.open ? " · opened" : left !== null && !b.open ? ` · <span class="cd">${left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "closing"}</span>` : ""}`;
   }
   reset() {
+    this.epoch = (this.epoch || 0) + 1;
     for (const a of Object.values(this.actors)) {
       const h = CAST[a.id].home; a.move = null; a.x = h.x; a.y = FLOOR[h.floor]; a.floor = h.floor; a.frame = "idle"; a.face = -1; a.bubble.hidden = true; a.queue = Promise.resolve(); a.busy = 0;
     }

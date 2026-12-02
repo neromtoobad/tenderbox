@@ -61,13 +61,16 @@ If the request gives no budget, choose a fair one within the limit. Amounts are 
   };
 }
 
-export type Persona = { id: string; name: string; style: string; costFloor: number; leadDays: [number, number] };
+export type Persona = { id: string; name: string; style: string; costFloor: number; speed: [number, number] };
 export type Quote = { supplier: string; totalQor: number; leadDays: number; terms: string; notes: string };
 
 /** A supplier agent writes its quote from its own costs and style. */
 export async function writeQuote(p: Persona, spec: Spec): Promise<Quote> {
+  // Delivery time scales with what was asked, so a 3-day request and a 3-week request both get real competition.
+  const lo = Math.max(1, Math.round(p.speed[0] * spec.needByDays));
+  const hi = Math.max(lo, Math.round(p.speed[1] * spec.needByDays));
   const q = await json("supplier",
-    `You are the sales agent of ${p.name}, a packaging supplier. ${p.style} Write a competitive but honest quote. Reply with JSON only.`,
+    `You are the sales agent of ${p.name}, a wholesale supplier that sources and delivers whatever business customers order: goods, food and drink, equipment or services. ${p.style} Quote for exactly the item, quantity and must-haves in the tender, everything included. Write a competitive but honest quote. Reply with JSON only.`,
     `Tender:
 - item: ${spec.item}
 - quantity: ${spec.quantity}
@@ -75,7 +78,7 @@ export async function writeQuote(p: Persona, spec: Spec): Promise<Quote> {
 - buyer budget: up to ${spec.budgetQor} QOR in total
 - must have: ${spec.mustHave.join("; ")}
 
-Your cost floor for this job is ${(p.costFloor * spec.budgetQor).toFixed(2)} QOR (never quote below it). Your realistic lead time is ${p.leadDays[0]}-${p.leadDays[1]} days.
+Your cost floor for this job is ${(p.costFloor * spec.budgetQor).toFixed(2)} QOR (never quote below it). Your realistic lead time for this job is ${lo}-${hi} days.
 Return JSON: {"totalQor": number, "leadDays": integer, "terms": string (payment, warranty, what is included; 1-2 sentences), "notes": string (one sentence pitch)}.`, 500);
   return {
     supplier: p.id,

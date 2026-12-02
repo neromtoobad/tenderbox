@@ -38,6 +38,7 @@ export const ABI = parseAbi([
   "function quoteMessage(bytes32 id, address supplier, bytes32 envelopeHash) view returns (bytes)",
   "function commitQuote(bytes32 id, address supplier, bytes32 envelopeHash, bytes mldsaSignature)",
   "function award(bytes32 id, address supplier, uint256 deposit, bytes32 reportHash)",
+  "function cancel(bytes32 id)",
   "function tenders(bytes32) view returns (address owner, uint64 deadline, bool settled, uint128 escrow, bytes32 specHash, address winner, uint128 paid, bytes32 reportHash)",
   "function quoteOf(bytes32, address) view returns (bytes32)",
   "function biddersOf(bytes32) view returns (address[])",
@@ -49,7 +50,7 @@ export type LogEntry = { t: number; actor: string; text: string; tx?: string; ok
 export type QuoteRecord = { supplier: string; name: string; address: string; envelopeHash?: Hex; envelope?: string; commitTx?: string; committed: boolean; reason?: string; opened?: Quote; hashMatches?: boolean; rivalOpenAttempt?: string };
 export type Drill = { what: string; asked: string; tx?: string; refused: boolean; reason?: string };
 export type Tender = {
-  id: Hex; brief: string; requester?: Requester; createdAt: number; status: "drafting" | "open" | "evaluating" | "awarded" | "failed";
+  id: Hex; brief: string; requester?: Requester; createdAt: number; status: "drafting" | "open" | "evaluating" | "awarded" | "cancelled" | "failed"; cancelTx?: string;
   spec?: Spec; specHash?: Hex; deadline?: number; escrowQor?: number; openTx?: string;
   quotes: QuoteRecord[]; reviews?: Review[]; memo?: string; ranking?: { supplier: string; eligible: boolean; why: string; totalQor: number; leadDays: number }[];
   drills: Drill[]; award?: { supplier: string; address: string; depositQor: number; tx?: string; ok: boolean; reason?: string; reportHash: Hex };
@@ -254,7 +255,28 @@ async function run(t: Tender) {
 
   // 6. award
   const best = t.ranking.find((r) => r.eligible);
-  if (!best) { t.status = "failed"; t.error = "no eligible quote"; log(t, "buyer", "No quote met the spec. The owner can cancel the tender and get the deposit back.", { ok: false }); return; }
+  if (!best) {
+    // Nobody qualified: say why each quote lost, then the business cancels and TenderBook refunds the deposit.
+    const why = t.ranking.map((r) => {
+      const name = PERSONAS.find((p) => p.id === r.supplier)?.name ?? r.supplier;
+      const detail = [r.why.includes("too slow") ? `${r.leadDays} days, asked ${spec.needByDays}` : "", r.why.includes("over budget") ? `${r.totalQor} QOR, budget ${spec.budgetQor}` : ""].filter(Boolean).join("; ");
+      return `${name}: ${r.why}${detail ? ` (${detail})` : ""}`;
+    }).join(". ");
+    log(t, "buyer", `No quote met the spec. ${why}.`, { ok: false });
+    try {
+      await ensureOwnerWindow(t, c.owner, 0n);
+      const wallet = ownerWallet(c.owner);
+      const hash = await wallet.writeContract({ address: TENDER_BOOK, abi: ABI, functionName: "cancel", args: [t.id], gas: 200_000n, chain: wallet.chain } as any);
+      const rc = await publicClient.waitForTransactionReceipt({ hash });
+      t.cancelTx = hash;
+      t.status = rc.status === "success" ? "cancelled" : "failed";
+      log(t, "owner", rc.status === "success" ? `Cancelled the tender with no winner. TenderBook returned the ${spec.depositQor} QOR deposit to the business.` : "Cancel reverted.", { tx: hash, ok: rc.status === "success" });
+    } catch (e: any) {
+      t.status = "failed"; t.error = "no eligible quote";
+      log(t, "owner", `Couldn't cancel yet: ${String(e?.message ?? e).slice(0, 160)}`, { ok: false });
+    }
+    return;
+  }
   const winner = t.quotes.find((q) => q.supplier === best.supplier)!;
   const depositQor = spec.depositQor;
   t.report = { tender: t.id, spec, quotes: opened, reviews, ranking: t.ranking, memo, winner: best.supplier, depositQor, drills: t.drills };

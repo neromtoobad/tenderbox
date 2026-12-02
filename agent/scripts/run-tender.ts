@@ -11,7 +11,7 @@ bus.on("tender", (t: Tender) => {
     const s = ((l.t - t0) / 1000).toFixed(0).padStart(4);
     console.log(`${s}s  ${l.actor.padEnd(20)} ${l.ok === false ? "✗ " : ""}${l.text}${l.tx ? `\n        ${explorer(l.tx)}` : ""}`);
   }
-  if (t.status === "awarded" || t.status === "failed") {
+  if (t.status === "awarded" || t.status === "cancelled" || t.status === "failed") {
     console.log(`\nstatus: ${t.status}  tender ${t.id}`);
     if (t.error) console.log(`error: ${t.error}`);
     setTimeout(() => process.exit(t.status === "awarded" ? 0 : 1), 500);

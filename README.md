@@ -77,6 +77,8 @@ The category brief asks for a scoped EVM window; tx, value, duration and target 
 | **Agent tries to award to the injected address: refused by TenderBook** | [1AF7994A…DC4579F](https://explore.qore.network/tx/1AF7994A600FFCD2F33929E7FF2EF93411C561F8462601DF01DEF2E06DC4579F) |
 | Award to Northwind: 3 QOR deposit paid, report hash stored | [8CF0B0DF…A472DE57](https://explore.qore.network/tx/8CF0B0DF70AC83B1D0AE0D04A90944348E912BC7AE71266DD2463228A472DE57) |
 
+A request outside packaging works too: [evidence/tender-5-any-request.json](evidence/tender-5-any-request.json) is "10 cups of coffee", needed within a day, awarded on chain. Supplier delivery times scale with the deadline (`agent/src/llm.ts`, `writeQuote`), and when no quote qualifies the business cancels and TenderBook refunds the deposit (`agent/src/tender.ts`, step 6).
+
 Every later tender run from the live site is listed at https://tenderbox.nerom.site under *Every tender*, with its own tx links.
 
 ## Claims, with the code that makes each one true

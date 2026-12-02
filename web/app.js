@@ -88,6 +88,7 @@ function renderProof() {
 // Why each early run stopped, and what changed after it. Kept in code so the record stays honest.
 const EVM_TX = "https://explore.qore.network/tx/";
 const STOPPED = {
+  "0xdc08f992": `Stopped: the suppliers were set up as packaging firms with fixed 5–20 day delivery, so none could sell coffee in 3 days. Fixed: suppliers now quote for whatever is asked, with delivery scaled to the deadline (the same request then awarded in evidence/tender-5), and a tender with no winner is cancelled automatically. Escrow refunded: <a class="tx" href="${EVM_TX}0x52d8e07fffa16093ff18094b6674bbf6b47562160b90f7e02d12a0dbeb898637" target="_blank" rel="noopener">cancel tx</a>.`,
   "0x9706d40a": "Stopped: the testnet RPC didn't return the latest block. Fixed: the agent now retries, then uses the clock.",
   "0x1bac6e99": "Stopped: the model API refused calls from the server's US region. Fixed: the server moved to Singapore.",
   "0x1f5078eb": "Stopped: the first model key ran out of credit. Fixed: the agents now run on Meta Muse Spark.",

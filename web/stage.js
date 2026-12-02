@@ -304,8 +304,13 @@ export async function play(stage, t, entry) {
       break;
     }
     case "noaward":
-      S.say("ada", "No quote met the spec. The owner can cancel and get the deposit back.", 3200, "warn");
+      S.say("ada", `No quote met the spec, so nobody wins.<br><small>${esc(entry.text.replace(/^No quote met the spec\. /, ""))}</small>`, 5200, "warn");
       S.pose("ada", "stop", 2000);
+      break;
+    case "cancel":
+      S.box.locked = 0; S.drawBox();
+      S.badge(BOX.x, 268, `Deposit returned to the business ${txChip(tx)}`, "ok");
+      S.say("ada", "The business cancelled it. TenderBook gave the deposit back.", 3000);
       break;
     case "stopped":
       S.say("ada", "Something went wrong. Stopped.", 2600, "bad");
@@ -332,6 +337,7 @@ export function classify(e) {
   if (x.includes("tried to award")) return { k: "drillAward", reason: (x.split("Refused by TenderBook: ")[1] || "") };
   if (x.startsWith("Awarded to")) return { k: "award" };
   if (x.startsWith("No quote met")) return { k: "noaward" };
+  if (x.startsWith("Cancelled the tender")) return { k: "cancel" };
   if (x.startsWith("Stopped")) return { k: "stopped" };
   return { k: "other" };
 }

@@ -101,6 +101,7 @@ h1 { font: 400 clamp(40px, 6.4vw, 80px)/1.06 var(--serif); letter-spacing: -.01e
 .pill.open { background: var(--seal-soft); color: var(--seal); }
 .pill.evaluating, .pill.drafting { background: #fff3d9; color: #8a5a00; }
 .pill.awarded { background: var(--green-soft); color: var(--green); }
+.pill.cancelled { background: #eeebe3; color: var(--muted); }
 .pill.failed { background: var(--red-soft); color: var(--red); }
 @keyframes pulse { 50% { opacity: .35; } }
 

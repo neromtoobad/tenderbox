@@ -9,7 +9,6 @@
     "dev": "tsx --env-file=../.env watch src/server.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.16.0",
     "@cosmjs/amino": "^0.39.0",
     "@cosmjs/proto-signing": "^0.39.0",
     "@cosmjs/stargate": "^0.39.0",

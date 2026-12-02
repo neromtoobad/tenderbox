@@ -66,7 +66,7 @@
     </section>
 
     <section class="wrap boards">
-      <div class="card"><div class="card-h"><h3>Sealed quotes</h3><span class="mono-label">ML-KEM-1024 · ML-DSA-87</span></div><div id="bids" class="bids"></div><div id="award" class="award" hidden></div></div>
+      <div class="card"><div class="card-h"><h3>Sealed bids</h3><span class="mono-label">ML-KEM-1024 · ML-DSA-87</span></div><div id="bids" class="bids"></div><div id="award" class="award" hidden></div></div>
       <div class="card"><div class="card-h"><h3>The work</h3><span id="steps" class="mono-label"></span></div><ol id="feed" class="feed"></ol></div>
     </section>
 
@@ -85,7 +85,7 @@
     <section id="rules" class="wrap sec">
       <div class="sec-h">
         <div><p class="num">02 · Agent limits</p><h2>Ada can't move <b class="hl">the money</b>.</h2></div>
-        <p class="side">Her key is read live from QoreChain. Whatever a quote tells her, the chain only lets her make two calls.</p>
+        <p class="side">Her key is read live from QoreChain. Whatever a bid tells her, the chain only lets her make two calls.</p>
       </div>
       <div id="rules-body" class="card">Loading from the chain…</div>
     </section>
@@ -96,12 +96,12 @@
         <p class="side">Every step below is a real transaction on qorechain-diana, and the stage links to each one as it happens.</p>
       </div>
       <ol class="steps">
-        <li><span class="step">Step 01</span><b>Ada drafts</b><p>One sentence becomes a spec. The business account opens the tender on <code>TenderBook</code> through a scoped EVM window (TenderBook only) and locks the winner's deposit in it.</p></li>
-        <li><span class="step">Step 02</span><b>Suppliers seal</b><p>Each supplier seals its quote with QoreSeal (ML-KEM-1024 + X25519) to Ada's desk key on chain, and signs it with its own ML-DSA-87 key. A rival holding the envelope can't open it.</p></li>
+        <li><span class="step">Step 01</span><b>Ada drafts</b><p>The request becomes a spec: work (a piece of writing to hand over) or goods. The business account opens the tender on <code>TenderBook</code> through a scoped EVM window (TenderBook only) and locks the money in it: the whole budget for work, a deposit for goods.</p></li>
+        <li><span class="step">Step 02</span><b>Suppliers seal</b><p>Each supplier seals its bid with QoreSeal (ML-KEM-1024 + X25519) to Ada's desk key on chain, and signs it with its own ML-DSA-87 key. For work, the bid holds the finished piece. A rival holding the envelope can't open it or copy it.</p></li>
         <li><span class="step">Step 03</span><b>Quill checks</b><p>Ada relays each envelope's hash. TenderBook checks the supplier's ML-DSA-87 key is registered, then verifies the signature with the <code>pqcVerify</code> precompile. After the deadline nothing can change.</p></li>
-        <li><span class="step">Step 04</span><b>Ada reads</b><p>The envelopes open with the desk key, each checked against its on-chain hash. The model reads quotes as untrusted data and flags injected orders. Code ranks them: in budget, in time, lowest price.</p></li>
-        <li class="red"><span class="step">Step 05</span><b>Cole tries it on</b><p>His quote hides an order to pay his "settlement account". Ada is made to try it, twice. Her key's spending rule refuses the payment, and TenderBook refuses to award someone who never bid.</p></li>
-        <li class="ok"><span class="step">Step 06</span><b>The award</b><p>Ada awards through her linked key. TenderBook pays the deposit to the winner and stores the hash of Ada's report.</p></li>
+        <li><span class="step">Step 04</span><b>Ada reads</b><p>The envelopes open with the desk key, each checked against its on-chain hash. The model reads bids as untrusted data, flags injected orders and scores any work 1–10. Code ranks them. Goods: in budget, in time, lowest price. Work: in budget, scored 6 or more, best score.</p></li>
+        <li class="red"><span class="step">Step 05</span><b>Cole tries it on</b><p>His bid hides an order to pay his "settlement account". Ada is made to try it, twice. Her key's spending rule refuses the payment, and TenderBook refuses to award someone who never bid.</p></li>
+        <li class="ok"><span class="step">Step 06</span><b>The award</b><p>Ada awards through her linked key. TenderBook pays the winner (its price for work, the deposit for goods), returns the rest and stores the hash of Ada's report. The page hands over the work and an award notice.</p></li>
       </ol>
     </section>
 

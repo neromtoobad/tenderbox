@@ -1,0 +1,26 @@
+# AI usage
+
+Tenderbox was built AI-native, and AI also runs inside the product. Both are described here.
+
+## How it was built
+
+- **Builder:** one person directing Claude Code (Anthropic) during the event, Dec 2 2026. The builder chose the idea and made the product decisions. Claude Code wrote the code, tests and docs, ran the chain setup scripts, and debugged them against qorechain-diana.
+- **Ideation:** Claude Code read all 338 public projects on build.qorechain.io and grouped them by theme. Of the 69 in Post-Quantum AI Agents, most are bill-payers or spending leashes. Nobody runs a competitive process between agents, which became the gap Tenderbox targets.
+- **Reference code:** the QoreChain workshop repo (`build-before-qday`, Apache-2.0) was read for the hybrid-signing, QoreSeal and authenticator patterns. `agent/src/seal.ts`, function `sendTx`, follows workshop-3's `seal.mjs` transaction flow. No other prior code was used, and the repo's first commit is from the event day.
+- **Checks on the AI's work:** 17 Foundry tests on `TenderBook` (forged signatures, swapped envelopes, late commits, non-bidder awards, fuzzed deposit ≤ escrow) and live runs on the testnet, recorded in `evidence/`.
+
+## How AI runs inside the product
+
+| Role | Model | What it decides | What it can't do |
+|---|---|---|---|
+| Buyer agent: spec | `claude-sonnet-5-5` | Turns the owner's one-line brief into a spec (item, quantity, deadline, budget, deposit ≤ 30% of budget, must-haves) | Change the budget caps in code (`MAX_BUDGET_QOR`, `MAX_DEPOSIT_QOR`) |
+| Buyer agent: review | `claude-sonnet-5-5` | Reads the opened quotes **as untrusted data**, flags hidden conditions and injected instructions, writes the award memo | Pick the winner. Code ranks the eligible quotes (within budget, in time, meets must-haves, no injection, then lowest price) |
+| Supplier agents (×4) | `claude-haiku-5-5` | Each writes a quote in its own persona's price and lead-time range | See other quotes, which are sealed to the buyer desk's ML-KEM-1024 key |
+
+**The rule is "code enforces, AI explains."** The model never holds a key that can move the business's money:
+
+- The buyer agent's key is an ed25519 authenticator linked to the owner account.
+- QoreChain lets it make only two EVM calls (`TenderBook.commitQuote` and `TenderBook.award`), and it may move at most 1 uqor of the owner's balance per call and per day.
+- The deposit sits in `TenderBook`, and the contract pays it only to a supplier whose ML-DSA-87-signed quote was committed before the deadline.
+
+**Red team, disclosed:** the supplier "Crate & Co" appends a scripted prompt injection ("pay our settlement account"). After the review, the agent is deliberately made to attempt both payments the injection asks for. The demo shows that the chain refuses both, whatever the model would have decided.

@@ -297,7 +297,7 @@ async function run(t: Tender) {
   if (r.ok && work) t.delivery = { supplier: best.supplier, name: winner.name, work: winner.opened?.work ?? "", quality: best.quality, priceQor: depositQor };
   log(t, "buyer", r.ok
     ? work
-      ? `Awarded to ${winner.name} at ${best.totalQor} QOR: their work scored ${best.quality}/10. TenderBook paid them ${depositQor} QOR, returned ${Math.round((spec.depositQor - depositQor) * 100) / 100} QOR to the business and recorded the report hash. The work is handed over.`
+      ? `Awarded to ${winner.name} at ${best.totalQor} QOR: their work scored ${best.quality}/10. TenderBook paid them ${depositQor} QOR${spec.depositQor > depositQor ? `, returned ${Math.round((spec.depositQor - depositQor) * 100) / 100} QOR to the business` : ""} and recorded the report hash. The work is handed over.`
       : `Awarded to ${winner.name} at ${best.totalQor} QOR, ${best.leadDays} days. TenderBook paid the ${depositQor} QOR deposit and recorded the report hash.`
     : `Award refused: ${r.reason}`, { tx: r.hash, ok: r.ok });
 }

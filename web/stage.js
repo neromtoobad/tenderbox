@@ -1,5 +1,6 @@
 // stage.js: the Tender House. Six characters walk, ride the lift and act out each step of a tender,
 // driven by the tender's real log (live over SSE, or replayed from a recorded run).
+const qtyItem = (s) => (String(s.item).replace(/,/g, "").startsWith(String(s.quantity).replace(/,/g, "") + " ") ? s.item : `${s.quantity} × ${s.item}`);
 // Coordinates are in scene pixels of the 1344×752 building art; the stage scales them to its width.
 
 export const SCENE = { w: 1344, h: 752 };
@@ -179,7 +180,7 @@ export async function play(stage, t, entry) {
     case "spec": {
       const s = t.spec;
       if (s?.kind === "work") S.say("ada", `<b>${esc(s.item)}</b><br>Bids must hold the <b>finished work</b> · budget ${s.budgetQor} QOR`, 4200);
-      else if (s) S.say("ada", `<b>${s.quantity} × ${esc(s.item)}</b><br>Within ${s.needByDays} days · budget ${s.budgetQor} QOR · deposit ${s.depositQor} QOR`, 4200);
+      else if (s) S.say("ada", `<b>${esc(qtyItem(s))}</b><br>Within ${s.needByDays} days · budget ${s.budgetQor} QOR · deposit ${s.depositQor} QOR`, 4200);
       break;
     }
     case "window":

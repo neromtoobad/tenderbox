@@ -157,7 +157,7 @@ async function run(t: Tender) {
   t.specHash = sha(JSON.stringify(spec));
   log(t, "buyer", spec.kind === "work"
     ? `Drafted the tender: ${spec.item}. Each bid must hold the finished work, sealed. Budget ${spec.budgetQor} QOR, held in full by TenderBook; the winner is paid its own price and the rest comes back.`
-    : `Drafted the tender: ${spec.quantity} × ${spec.item}, within ${spec.needByDays} days, budget ${spec.budgetQor} QOR, deposit ${spec.depositQor} QOR`);
+    : `Drafted the tender: ${String(spec.item).replace(/,/g, "").startsWith(String(spec.quantity).replace(/,/g, "") + " ") ? spec.item : `${spec.quantity} × ${spec.item}`}, within ${spec.needByDays} days, budget ${spec.budgetQor} QOR, deposit ${spec.depositQor} QOR`);
 
   // 2. open on chain
   const escrow = wei(spec.depositQor);

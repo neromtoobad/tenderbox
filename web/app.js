@@ -1,5 +1,6 @@
 // app.js: the Tenderbox page. Live state from /api/state and /api/events; the stage acts out each tender's real log.
 import { Stage, CAST, BY_SUPPLIER, play, classify, txChip } from "/stage.js";
+const qtyItem = (s) => (String(s.item).replace(/,/g, "").startsWith(String(s.quantity).replace(/,/g, "") + " ") ? s.item : `${s.quantity} × ${s.item}`);
 
 const $ = (s) => document.querySelector(s);
 const EXPLORER = "https://explore.qore.network";
@@ -97,7 +98,7 @@ const STOPPED = {
 function renderHistory() {
   $("#history").innerHTML = state.tenders.map((t) => {
     const why = t.status === "failed" ? STOPPED[t.id.slice(0, 10)] : null;
-    return `<div class="row"><a href="/t/${t.id}" data-id="${t.id}"><span>${t.spec?.kind === "work" ? `<span class="kind">Work</span>` : ""}${esc(t.spec ? (t.spec.kind === "work" ? t.spec.item : `${t.spec.quantity} × ${t.spec.item}`) : t.brief)}</span><span class="muted">${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC${t.requester ? ` · signed by ${short(t.requester.address)}` : ""} · <span class="pill ${t.status}">${t.status}</span></span></a>${why ? `<p class="why">${why}</p>` : ""}</div>`;
+    return `<div class="row"><a href="/t/${t.id}" data-id="${t.id}"><span>${t.spec?.kind === "work" ? `<span class="kind">Work</span>` : ""}${esc(t.spec ? (t.spec.kind === "work" ? t.spec.item : qtyItem(t.spec)) : t.brief)}</span><span class="muted">${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC${t.requester ? ` · signed by ${short(t.requester.address)}` : ""} · <span class="pill ${t.status}">${t.status}</span></span></a>${why ? `<p class="why">${why}</p>` : ""}</div>`;
   }).join("") || `<p class="muted">No tenders yet.</p>`;
   for (const a of document.querySelectorAll("#history a[data-id]")) a.onclick = (e) => {
     e.preventDefault();
@@ -157,7 +158,7 @@ async function direct(t, mode) {
   $("#feed").innerHTML = "";
   $("#mode").className = `pill ${mode === "live" ? "live" : "replay"}`;
   $("#mode").textContent = mode === "live" ? "Live" : `Replay of a real run · ${new Date(t.createdAt).toUTCString().slice(5, 22)} UTC`;
-  $("#t-title").textContent = t.spec ? (t.spec.kind === "work" ? `Work: ${t.spec.item}` : `${t.spec.quantity} × ${t.spec.item}`) : t.brief;
+  $("#t-title").textContent = t.spec ? (t.spec.kind === "work" ? `Work: ${t.spec.item}` : qtyItem(t.spec)) : t.brief;
   renderBoards(t, director.view);
   while (gen === director.gen) {
     const cur = director.tender;

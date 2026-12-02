@@ -8,11 +8,14 @@ export const BUYER_MODEL = process.env.BUYER_MODEL ?? "claude-sonnet-5-5";
 export const SUPPLIER_MODEL = process.env.SUPPLIER_MODEL ?? "claude-haiku-5-5";
 
 async function json(model: string, system: string, user: string, maxTokens = 1200): Promise<any> {
-  const r = await client.messages.create({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] });
-  const text = r.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error(`${model} returned no JSON`);
-  return JSON.parse(m[0]);
+  // these models think before answering: leave room for it on top of the answer itself
+  for (let attempt = 0; ; attempt++) {
+    const r = await client.messages.create({ model, max_tokens: maxTokens + 6000, system, messages: [{ role: "user", content: user }] });
+    const text = r.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+    const m = text.match(/\{[\s\S]*\}/);
+    try { if (m) return JSON.parse(m[0]); } catch {}
+    if (attempt >= 1) throw new Error(`${model} returned no JSON (stop: ${r.stop_reason})`);
+  }
 }
 
 export type Spec = { item: string; quantity: number; needByDays: number; budgetQor: number; depositQor: number; mustHave: string[] };

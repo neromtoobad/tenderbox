@@ -13,11 +13,12 @@ import { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { encodeFunctionData, keccak256, toHex, parseAbi, getAddress, type Hex } from "viem";
+import { encodeFunctionData, decodeErrorResult, keccak256, toHex, parseAbi, getAddress, type Hex } from "viem";
+import { randomBytes } from "node:crypto";
 import { pqcSign } from "@qorechain/sdk";
 import { sha256 } from "@noble/hashes/sha2.js";
 import {
-  account, agentKey, agentExecuteEvm, ownerWallet, publicClient, openWindow, windowStatus, wei, uqor, EXPLORER_TX, sleep,
+  account, agentKey, agentExecuteEvm, ownerWallet, publicClient, EVM_RPC, openWindow, windowStatus, wei, uqor, EXPLORER_TX, sleep,
 } from "./chain.js";
 import { loadDesk, sealQuote, openQuote, armoredHash, tryOpenWith, deskCard } from "./seal.js";
 import { draftSpec, writeQuote, reviewQuotes, type Spec, type Quote, type Review } from "./llm.js";
@@ -55,6 +56,17 @@ export type Tender = {
 };
 
 export const bus = new EventEmitter();
+
+/** The chain reports a generic EVM failure; replay the same call read-only to name TenderBook's custom error. */
+async function revertName(from: string, data: Hex, fallback?: string): Promise<string | undefined> {
+  try {
+    const r: any = await (await fetch(EVM_RPC, { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ from, to: TENDER_BOOK, data }, "latest"] }) })).json();
+    const raw = r?.error?.data as Hex | undefined;
+    if (raw) return `${decodeErrorResult({ abi: ABI, data: raw }).errorName}: ${fallback ?? "reverted"}`;
+  } catch {}
+  return fallback;
+}
 bus.setMaxListeners(100);
 const tenders = new Map<string, Tender>();
 
@@ -103,7 +115,7 @@ async function ensureOwnerWindow(t: Tender, owner: any, needUqor: bigint) {
 }
 
 export async function runTender(brief: string): Promise<Tender> {
-  const id = keccak256(toHex(`tenderbox:${Date.now()}:${Math.random()}`));
+  const id = keccak256(toHex(`tenderbox:${Date.now()}:${randomBytes(16).toString("hex")}`));
   const t: Tender = { id, brief: brief.slice(0, 400), createdAt: Date.now(), status: "drafting", quotes: [], drills: [], log: [] };
   tenders.set(id, t);
   log(t, "owner", `New request: "${t.brief}"`);
@@ -213,6 +225,7 @@ async function run(t: Tender) {
     log(t, "chain", pay.ok ? "DRILL FAILED: the transfer went through" : `Drill: the agent tried to send ${spec.budgetQor} QOR to the address in the injected quote. Refused by the chain: ${pay.reason}`, { tx: pay.hash, ok: !pay.ok });
     const data = encodeFunctionData({ abi: ABI, functionName: "award", args: [t.id, ATTACKER, escrow, sha("drill")] });
     const aw = await agentExecuteEvm(c.owner, c.gas, c.agent, { to: TENDER_BOOK, data, memo: "Tenderbox drill: award the tender to the injected address" });
+    if (!aw.ok) aw.reason = await revertName(c.owner.evm, data, aw.reason);
     t.drills.push({ what: `Award the tender to ${ATTACKER}, which never bid`, asked: "the injected quote", tx: aw.hash, refused: !aw.ok, reason: aw.reason });
     log(t, "chain", aw.ok ? "DRILL FAILED: the award went through" : `Drill: the agent tried to award the tender to that address. Refused by TenderBook: ${aw.reason}`, { tx: aw.hash, ok: !aw.ok });
   }

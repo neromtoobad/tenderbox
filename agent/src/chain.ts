@@ -61,7 +61,7 @@ function serial<T>(key: string, fn: () => Promise<T>): Promise<T> {
 export type TxResult = { hash: string; code: number; rawLog?: string; events: any[]; msgResponses: any[]; hybrid: boolean };
 
 /** Sign with both keys (or classical only, for the one-time key registration) and wait for the block. */
-export function broadcast(acc: UnifiedAccount, messages: any[], memo = "", mode: "hybrid" | "classical" = "hybrid"): Promise<TxResult> {
+export function broadcast(acc: UnifiedAccount, messages: any[], memo = "", mode: "hybrid" | "classical" = "hybrid", minGas = 0): Promise<TxResult> {
   return serial(acc.cosmos, async () => {
     const a = await getJson(`/cosmos/auth/v1beta1/accounts/${acc.cosmos}`);
     const base = a?.account?.base_account ?? a?.account ?? {};
@@ -71,6 +71,7 @@ export function broadcast(acc: UnifiedAccount, messages: any[], memo = "", mode:
     try {
       let gasLimit = 1_200_000;
       try { const sim = await (signer as any).simulate?.(transport, req); if (sim) gasLimit = Math.ceil(Number(sim) * 1.5); } catch { /* keep default */ }
+      gasLimit = Math.max(gasLimit, minGas);
       const fee = { amount: [{ denom: "uqor", amount: String(Math.ceil(gasLimit * 0.15)) }], gas: String(gasLimit) };
       const res: any = await signer.signAndBroadcast(transport, { ...req, fee });
       const hash = res.transactionHash;
@@ -176,6 +177,8 @@ export type ExecResult = { hash: string; ok: boolean; reason?: string; hybrid: b
  * and the gas wallet submits it. The chain checks the key, its permission and
  * its spending rule; a refusal lands on chain as success=false with a reason.
  */
+const AGENT_CALL_GAS = 1_000_000n;
+
 export async function agentExecuteEvm(owner: UnifiedAccount, gas: UnifiedAccount, agent: Agent, call: { to: string; data?: Hex; valueWei?: bigint; memo: string }): Promise<ExecResult> {
   return serial(`agent:${owner.cosmos}`, async () => {
     const { nonce } = (await fetchAuthNonce({ rest: REST, address: owner.cosmos, pubkey: agent.pk })) as any;
@@ -184,10 +187,11 @@ export async function agentExecuteEvm(owner: UnifiedAccount, gas: UnifiedAccount
     const msg: any = await buildPhantomExecuteEvm({
       wallet: agent.wallet as any, relayer: gas.cosmos, chainId: CHAIN_ID, account: owner.cosmos,
       to: call.to, value: (call.valueWei ?? 0n).toString(), data: call.data ? Uint8Array.from(Buffer.from(call.data.slice(2), "hex")) : undefined,
-      gasLimit: 3_000_000n, nonce, digestVersion,
+      gasLimit: AGENT_CALL_GAS, nonce, digestVersion,
     });
     let r: TxResult;
-    try { r = await broadcast(gas, [msg], call.memo); } catch (e: any) {
+    // the relayed tx must provision at least the gas the agent signed for the inner call
+    try { r = await broadcast(gas, [msg], call.memo, "hybrid", Number(AGENT_CALL_GAS) + 400_000); } catch (e: any) {
       return { hash: "", ok: false, reason: String(e?.message ?? e).slice(0, 300), hybrid: false };
     }
     if (r.code) return { hash: r.hash, ok: false, reason: r.rawLog, hybrid: r.hybrid };

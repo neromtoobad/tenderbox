@@ -35,6 +35,12 @@ async function json(role: "buyer" | "supplier", system: string, user: string, ma
   }
 }
 
+/** The models this key can use, as the Meta Model API reports them from where the server runs. */
+export async function availableModels(): Promise<string[]> {
+  const r: any = await fetch(`${API}/models`, { headers: { authorization: `Bearer ${KEY}` } }).then((x) => x.json()).catch((e) => ({ error: String(e) }));
+  return r.data ? r.data.map((m: any) => m.id) : [`error: ${JSON.stringify(r).slice(0, 200)}`];
+}
+
 export type Spec = { item: string; quantity: number; needByDays: number; budgetQor: number; depositQor: number; mustHave: string[] };
 
 /** The buyer turns the owner's one sentence into a tender spec. */

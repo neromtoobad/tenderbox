@@ -9,6 +9,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { account, agentKey, agentRules, balanceUqor, REST } from "./chain.js";
 import { loadDesk } from "./seal.js";
 import { loadKeys } from "./keys.js";
+import { availableModels, BUYER_MODEL, SUPPLIER_MODEL } from "./llm.js";
 import { PERSONAS, ATTACKER } from "./suppliers.js";
 import { runTender, listTenders, getTender, activeTender, bus, TENDER_BOOK, type Tender } from "./tender.js";
 
@@ -115,3 +116,4 @@ app.get("/cast/:file", (c) => {
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: app.fetch, port });
 console.log(`Tenderbox office on http://localhost:${port}  (TenderBook ${TENDER_BOOK})`);
+availableModels().then((m) => console.log(`Meta models for this key here: ${m.join(", ")} (buyer ${BUYER_MODEL}, suppliers ${SUPPLIER_MODEL})`));

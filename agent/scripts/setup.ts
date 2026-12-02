@@ -76,6 +76,9 @@ const cmds: Record<string, (...a: string[]) => Promise<void>> = {
 
   async distribute() {
     const c = await cast();
+    // QoreChain refuses classical-only transfers: the owner's ML-DSA-87 key must be on chain first
+    const reg = await ensurePqcKey(c.owner);
+    if (reg) { console.log(`  owner: ML-DSA-87 registered ${EXPLORER_TX}${reg}`); writeDeploy({ registration: { ...(readDeploy().registration ?? {}), pqc_owner: reg } }); await sleep(3000); }
     const plan: [string, string, number][] = [
       ["gas", c.gas.cosmos, 6],
       ["desk", c.desk.address, 1.5],

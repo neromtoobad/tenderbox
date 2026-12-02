@@ -118,6 +118,14 @@ async function ensureOwnerWindow(t: Tender, owner: any, needUqor: bigint) {
   log(t, "owner", "Opened a scoped EVM window: TenderBook is the only allowed target, 4 transactions, about an hour", { tx: r.hash, ok: true });
 }
 
+/** The latest block's time. The testnet RPC sometimes fails on "latest" (a receipt lookup inside the node), so retry, then fall back to the clock. */
+async function chainTime(): Promise<number> {
+  for (let i = 0; i < 5; i++) {
+    try { return Number((await publicClient.getBlock()).timestamp); } catch { await sleep(1500); }
+  }
+  return Math.floor(Date.now() / 1000);
+}
+
 const GAS_FLOOR_QOR = 3, GAS_TOPUP_QOR = 6;
 
 export async function runTender(brief: string): Promise<Tender> {
@@ -148,8 +156,7 @@ async function run(t: Tender) {
   // 2. open on chain
   const escrow = wei(spec.depositQor);
   await ensureOwnerWindow(t, c.owner, uqor(spec.depositQor));
-  const head = await publicClient.getBlock();
-  t.deadline = Number(head.timestamp) + DEADLINE_SEC;
+  t.deadline = (await chainTime()) + DEADLINE_SEC;
   t.escrowQor = spec.depositQor;
   const wallet = ownerWallet(c.owner);
   const openHash = await wallet.writeContract({ address: TENDER_BOOK, abi: ABI, functionName: "open", args: [t.id, t.specHash!, BigInt(t.deadline)], value: escrow, gas: 400_000n, chain: wallet.chain } as any);
@@ -195,7 +202,7 @@ async function run(t: Tender) {
 
   // wait for the deadline on chain
   for (;;) {
-    const b = await publicClient.getBlock();
+    const b = { timestamp: BigInt(await chainTime()) };
     if (Number(b.timestamp) >= t.deadline!) break;
     await sleep(3000);
   }

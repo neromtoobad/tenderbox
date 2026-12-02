@@ -24,7 +24,7 @@ export const diana = defineChain({
   nativeCurrency: { name: "QOR", symbol: "QOR", decimals: 18 },
   rpcUrls: { default: { http: [EVM_RPC] } },
 });
-export const publicClient = createPublicClient({ chain: diana, transport: http() });
+export const publicClient = createPublicClient({ chain: diana, transport: http(undefined, { retryCount: 6, retryDelay: 800 }) });
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const uqor = (qor: number) => BigInt(Math.round(qor * 1e6));
@@ -128,7 +128,7 @@ export async function windowStatus(addr: string): Promise<any> {
 
 /** An EVM wallet client for the owner's own (windowed) EVM transactions. */
 export function ownerWallet(acc: UnifiedAccount) {
-  return createWalletClient({ account: privateKeyToAccount(acc.privateKey as Hex), chain: diana, transport: http() });
+  return createWalletClient({ account: privateKeyToAccount(acc.privateKey as Hex), chain: diana, transport: http(undefined, { retryCount: 6, retryDelay: 800 }) });
 }
 
 /**
